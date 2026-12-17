@@ -3,12 +3,13 @@ import { Canvas, useFrame } from '@react-three/fiber'
 import { OrbitControls, MeshReflectorMaterial } from '@react-three/drei'
 import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing'
 import * as THREE from 'three'
-import { playFireworkPop } from '../../audio/soundscape'
+import { ensureAudio, playFireworkPop } from '../../audio/soundscape'
+import { getReflectorResolution, getSafeDpr, isMobileDevice } from '../../utils/device'
 
 const FORMATIONS = ['peony', 'heart', 'willow', 'sakura']
 
-function InfinityRibbon({ paused }) {
-  const count = 26000
+function InfinityRibbon({ paused, mobile }) {
+  const count = mobile ? 12000 : 26000
   const { geo, mat } = useMemo(() => {
     const g = new THREE.BufferGeometry()
     const pos = new Float32Array(count * 3)
@@ -186,10 +187,18 @@ function FireworkBurst({ burst, paused }) {
 }
 
 function SkyTarget({ onBurst }) {
+  const downPos = useRef(null)
   return (
     <mesh
       position={[0, 4, 0]}
-      onClick={(e) => {
+      onPointerDown={(e) => {
+        downPos.current = { x: e.clientX, y: e.clientY }
+      }}
+      onPointerUp={(e) => {
+        if (!downPos.current) return
+        const dist = Math.hypot(e.clientX - downPos.current.x, e.clientY - downPos.current.y)
+        downPos.current = null
+        if (dist > 14) return
         e.stopPropagation()
         onBurst(e.point.x * 0.45, Math.max(2.8, Math.min(10, e.point.y)), e.point.z * 0.45)
       }}
@@ -204,13 +213,15 @@ export default function InfinityFireworks({ paused, recipientName }) {
   const [bursts, setBursts] = useState([])
   const [finale, setFinale] = useState(true)
   const kindIdx = useRef(0)
+  const mobile = isMobileDevice()
 
-  const launchBurst = (x = (Math.random() - 0.5) * 12, y = 4.5 + Math.random() * 4.5, z = -3 - Math.random() * 5) => {
+  const launchBurst = (x = (Math.random() - 0.5) * 12, y = 4.5 + Math.random() * 4.5, z = -3 - Math.random() * 5, fromUser = false) => {
+    if (fromUser) ensureAudio()
     const kind = FORMATIONS[kindIdx.current % FORMATIONS.length]
     kindIdx.current++
     playFireworkPop(Math.max(-0.85, Math.min(0.85, x / 10)))
     setBursts((prev) => [
-      ...prev.slice(-10),
+      ...prev.slice(-8),
       { id: Date.now() + Math.random(), x, y, z, kind, hue: Math.random() },
     ])
   }
@@ -226,27 +237,27 @@ export default function InfinityFireworks({ paused, recipientName }) {
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%', background: '#040107' }}>
       <Canvas
-        dpr={[1, 2]}
+        dpr={getSafeDpr()}
         gl={{ antialias: false, powerPreference: 'high-performance' }}
-        camera={{ fov: 44, near: 0.1, far: 160, position: [0, 3.6, 12.5] }}
+        camera={{ fov: mobile ? 52 : 44, near: 0.1, far: 160, position: [0, 3.6, 12.5] }}
       >
         <color attach="background" args={['#040107']} />
         <fog attach="fog" args={['#040107', 16, 48]} />
         <ambientLight intensity={0.45} color="#ffd0e0" />
 
-        <InfinityRibbon paused={paused} />
+        <InfinityRibbon paused={paused} mobile={mobile} />
         {bursts.map((b) => (
           <FireworkBurst key={b.id} burst={b} paused={paused} />
         ))}
 
-        <SkyTarget onBurst={launchBurst} />
+        <SkyTarget onBurst={(x, y, z) => launchBurst(x, y, z, true)} />
 
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
           <planeGeometry args={[140, 140]} />
           <MeshReflectorMaterial
-            resolution={512}
-            blur={[220, 60]}
-            mixBlur={0.35}
+            resolution={getReflectorResolution()}
+            blur={mobile ? [0, 0] : [220, 60]}
+            mixBlur={mobile ? 0 : 0.35}
             mixStrength={55}
             mirror={0.94}
             color="#0d0510"
@@ -256,18 +267,18 @@ export default function InfinityFireworks({ paused, recipientName }) {
         </mesh>
 
         <OrbitControls enableDamping dampingFactor={0.05} maxPolarAngle={Math.PI / 2 - 0.04} minDistance={6} maxDistance={24} target={[0, 3.2, -1]} />
-        <EffectComposer multisampling={2}>
+        <EffectComposer multisampling={0}>
           <Bloom mipmapBlur luminanceThreshold={0.72} intensity={0.8} radius={0.65} />
           <Vignette eskil={false} offset={0.28} darkness={0.6} />
         </EffectComposer>
       </Canvas>
 
-      <div style={{ position: 'absolute', top: 18, right: 18, display: 'flex', gap: 8, zIndex: 20 }}>
+      <div style={{ position: 'absolute', top: 14, right: 14, display: 'flex', gap: 8, zIndex: 20 }}>
         <button onClick={() => setFinale((f) => !f)} className="hg-pill">
-          {finale ? '🎆 Grand Finale: Auto' : '🎆 Grand Finale: Manual'}
+          {finale ? '🎆 Auto' : '🎆 Manual'}
         </button>
-        <button onClick={() => launchBurst()} className="hg-pill">
-          ✨ Launch Burst
+        <button onClick={() => launchBurst(undefined, undefined, undefined, true)} className="hg-pill">
+          ✨ Burst
         </button>
       </div>
 

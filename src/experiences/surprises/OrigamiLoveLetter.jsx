@@ -3,7 +3,8 @@ import { Canvas, useFrame } from '@react-three/fiber'
 import { OrbitControls, MeshReflectorMaterial } from '@react-three/drei'
 import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing'
 import * as THREE from 'three'
-import { playChime, playSparkleBurst } from '../../audio/soundscape'
+import { ensureAudio, playChime, playSparkleBurst } from '../../audio/soundscape'
+import { getReflectorResolution, getSafeDpr, isMobileDevice } from '../../utils/device'
 
 function createOrigamiPetalGeo(width = 0.72, length = 1.65) {
   // Faceted origami fold geometry (diamond-ridge spine down the middle)
@@ -113,8 +114,20 @@ function SealedEnvelope({ opened, onOpen, paused }) {
     }
   })
 
+  const downPos = useRef(null)
+
   return (
-    <group ref={groupRef} position={[0, 2.0, 0]} onClick={(e) => { e.stopPropagation(); if (!opened) onOpen() }}>
+    <group
+      ref={groupRef}
+      position={[0, 2.0, 0]}
+      onPointerDown={(e) => { downPos.current = { x: e.clientX, y: e.clientY } }}
+      onPointerUp={(e) => {
+        if (!downPos.current) return
+        const d = Math.hypot(e.clientX - downPos.current.x, e.clientY - downPos.current.y)
+        downPos.current = null
+        if (d < 16 && !opened) { e.stopPropagation(); onOpen() }
+      }}
+    >
       {/* Velvet Envelope Body */}
       <mesh>
         <boxGeometry args={[3.7, 2.35, 0.16]} />
@@ -194,6 +207,8 @@ function OrigamiLotus({ opened, selectedIdx, onSelectPetal, paused }) {
     }
   })
 
+  const petalDown = useRef(null)
+
   return (
     <group ref={groupRef} position={[0, 1.9, 0]}>
       {/* Glowing Stamen Core */}
@@ -212,9 +227,12 @@ function OrigamiLotus({ opened, selectedIdx, onSelectPetal, paused }) {
               geometry={p.isInner ? innerGeo : petalGeo}
               position={[0, 0, p.isInner ? 0.16 : 0.28]}
               rotation={[tilt + (isSel ? 0.16 : 0), 0, 0]}
-              onClick={(e) => {
-                e.stopPropagation()
-                onSelectPetal(p.i)
+              onPointerDown={(e) => { petalDown.current = { x: e.clientX, y: e.clientY } }}
+              onPointerUp={(e) => {
+                if (!petalDown.current) return
+                const d = Math.hypot(e.clientX - petalDown.current.x, e.clientY - petalDown.current.y)
+                petalDown.current = null
+                if (d < 16) { e.stopPropagation(); onSelectPetal(p.i) }
               }}
             >
               <meshPhysicalMaterial
@@ -239,14 +257,18 @@ export default function OrigamiLoveLetter({ playId, paused, recipientName, sende
   const [opened, setOpened] = useState(false)
   const [burstId, setBurstId] = useState(0)
   const [selectedPetal, setSelectedPetal] = useState(null)
+  const [cardCollapsed, setCardCollapsed] = useState(false)
+  const mobile = isMobileDevice()
 
   useEffect(() => {
     setOpened(false)
     setBurstId(0)
     setSelectedPetal(null)
+    setCardCollapsed(false)
   }, [playId])
 
   const handleOpen = () => {
+    ensureAudio()
     setOpened(true)
     setBurstId((b) => b + 1)
     setSelectedPetal(0)
@@ -254,7 +276,9 @@ export default function OrigamiLoveLetter({ playId, paused, recipientName, sende
   }
 
   const handleSelectPetal = (idx) => {
+    ensureAudio()
     setSelectedPetal(idx)
+    setCardCollapsed(false)
     playChime(idx, 0.2, 2.2)
   }
 
@@ -262,9 +286,9 @@ export default function OrigamiLoveLetter({ playId, paused, recipientName, sende
     <div style={{ position: 'relative', width: '100%', height: '100%', background: '#070307' }}>
       <Canvas
         key={playId}
-        dpr={[1, 2]}
+        dpr={getSafeDpr()}
         gl={{ antialias: false, powerPreference: 'high-performance' }}
-        camera={{ fov: 40, near: 0.1, far: 120, position: [0, 3.3, 7.2] }}
+        camera={{ fov: mobile ? 46 : 40, near: 0.1, far: 120, position: [0, 3.3, 7.2] }}
       >
         <color attach="background" args={['#070307']} />
         <fog attach="fog" args={['#070307', 12, 32]} />
@@ -279,9 +303,9 @@ export default function OrigamiLoveLetter({ playId, paused, recipientName, sende
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
           <planeGeometry args={[100, 100]} />
           <MeshReflectorMaterial
-            resolution={512}
-            blur={[200, 50]}
-            mixBlur={0.35}
+            resolution={getReflectorResolution()}
+            blur={mobile ? [0, 0] : [200, 50]}
+            mixBlur={mobile ? 0 : 0.35}
             mixStrength={52}
             mirror={0.92}
             color="#120911"
@@ -291,7 +315,7 @@ export default function OrigamiLoveLetter({ playId, paused, recipientName, sende
         </mesh>
 
         <OrbitControls enableDamping dampingFactor={0.05} maxPolarAngle={Math.PI / 2 - 0.05} minDistance={4} maxDistance={13} target={[0, 1.9, 0]} />
-        <EffectComposer multisampling={2}>
+        <EffectComposer multisampling={0}>
           <Bloom mipmapBlur luminanceThreshold={0.78} intensity={0.62} radius={0.58} />
           <Vignette eskil={false} offset={0.28} darkness={0.58} />
         </EffectComposer>
@@ -302,25 +326,26 @@ export default function OrigamiLoveLetter({ playId, paused, recipientName, sende
         <div
           style={{
             position: 'absolute',
-            bottom: 108,
+            bottom: 92,
             left: '50%',
             transform: 'translateX(-50%)',
             textAlign: 'center',
             zIndex: 20,
+            width: '90vw',
           }}
         >
           <button
             onClick={handleOpen}
             className="hg-pill"
             style={{
-              padding: '0 24px',
-              minHeight: 46,
-              background: 'rgba(201, 24, 74, 0.35)',
-              borderColor: 'rgba(255, 190, 210, 0.65)',
-              fontSize: 15,
+              padding: '0 22px',
+              minHeight: 44,
+              background: 'rgba(201, 24, 74, 0.42)',
+              borderColor: 'rgba(255, 190, 210, 0.7)',
+              fontSize: 14,
             }}
           >
-            💌 Click the Wax Seal to Unfold Your Lotus
+            💌 Tap the Wax Seal to Unfold Your Lotus
           </button>
         </div>
       )}
@@ -328,57 +353,77 @@ export default function OrigamiLoveLetter({ playId, paused, recipientName, sende
       {/* Opened Love Letter & Petal Secret Panel */}
       {opened && (
         <div
-          style={{
-            position: 'absolute',
-            top: 20,
-            right: 20,
-            width: 'min(340px, 88vw)',
-            background: 'rgba(18, 8, 16, 0.72)',
-            border: '1px solid rgba(255, 185, 210, 0.32)',
-            backdropFilter: 'blur(16px)',
-            borderRadius: 20,
-            padding: '18px 20px',
-            color: '#fff2f7',
-            zIndex: 20,
-            boxShadow: '0 16px 40px rgba(0,0,0,0.45)',
-          }}
+          style={
+            mobile
+              ? {
+                  position: 'absolute',
+                  bottom: 74,
+                  left: 12,
+                  right: 12,
+                  background: 'rgba(18, 8, 16, 0.8)',
+                  border: '1px solid rgba(255, 185, 210, 0.34)',
+                  backdropFilter: 'blur(14px)',
+                  borderRadius: 18,
+                  padding: cardCollapsed ? '10px 14px' : '14px 16px',
+                  color: '#fff2f7',
+                  zIndex: 20,
+                }
+              : {
+                  position: 'absolute',
+                  top: 20,
+                  right: 20,
+                  width: 'min(340px, 88vw)',
+                  background: 'rgba(18, 8, 16, 0.72)',
+                  border: '1px solid rgba(255, 185, 210, 0.32)',
+                  backdropFilter: 'blur(16px)',
+                  borderRadius: 20,
+                  padding: '18px 20px',
+                  color: '#fff2f7',
+                  zIndex: 20,
+                  boxShadow: '0 16px 40px rgba(0,0,0,0.45)',
+                }
+          }
         >
-          <div style={{ fontSize: 11, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#ff9ec0', marginBottom: 6 }}>
-            {recipientName?.trim() ? `For ${recipientName.trim()}` : 'A Letter in Origami'}
-          </div>
-          <p style={{ fontFamily: '"Cormorant Garamond", serif', fontStyle: 'italic', fontSize: 18, lineHeight: 1.45, margin: '0 0 12px' }}>
-            “{loveNote}”
-          </p>
-          {senderName?.trim() && (
-            <div style={{ fontSize: 12, color: 'rgba(255,215,230,0.75)', marginBottom: 12 }}>
-              — Always yours, {senderName.trim()}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: cardCollapsed ? 0 : 6 }}>
+            <div style={{ fontSize: 11, letterSpacing: '0.16em', textTransform: 'uppercase', color: '#ff9ec0' }}>
+              {recipientName?.trim() ? `For ${recipientName.trim()}` : 'A Letter in Origami'}
             </div>
-          )}
-
-          <div style={{ borderTop: '1px solid rgba(255,255,255,0.12)', paddingTop: 12 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-              <span style={{ fontSize: 11, color: '#ffd39b', letterSpacing: '0.12em', textTransform: 'uppercase' }}>
-                Petal {(selectedPetal ?? 0) + 1} of 12
-              </span>
-              <div style={{ display: 'flex', gap: 6 }}>
-                <button
-                  onClick={() => handleSelectPetal(((selectedPetal ?? 0) - 1 + 12) % 12)}
-                  className="hg-mini-btn"
-                >
-                  ‹
-                </button>
-                <button
-                  onClick={() => handleSelectPetal(((selectedPetal ?? 0) + 1) % 12)}
-                  className="hg-mini-btn"
-                >
-                  ›
-                </button>
+            {mobile && (
+              <button className="hg-mini-btn" onClick={() => setCardCollapsed((c) => !c)}>
+                {cardCollapsed ? '▴' : '▾'}
+              </button>
+            )}
+          </div>
+          {!cardCollapsed && (
+            <>
+              <p style={{ fontFamily: '"Cormorant Garamond", serif', fontStyle: 'italic', fontSize: mobile ? 15.5 : 18, lineHeight: 1.4, margin: '0 0 8px' }}>
+                “{loveNote}”
+              </p>
+              {senderName?.trim() && (
+                <div style={{ fontSize: 12, color: 'rgba(255,215,230,0.75)', marginBottom: 8 }}>
+                  — Always yours, {senderName.trim()}
+                </div>
+              )}
+              <div style={{ borderTop: '1px solid rgba(255,255,255,0.12)', paddingTop: 10 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                  <span style={{ fontSize: 11, color: '#ffd39b', letterSpacing: '0.12em', textTransform: 'uppercase' }}>
+                    Petal {(selectedPetal ?? 0) + 1} of 12
+                  </span>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <button onClick={() => handleSelectPetal(((selectedPetal ?? 0) - 1 + 12) % 12)} className="hg-mini-btn">
+                      ‹
+                    </button>
+                    <button onClick={() => handleSelectPetal(((selectedPetal ?? 0) + 1) % 12)} className="hg-mini-btn">
+                      ›
+                    </button>
+                  </div>
+                </div>
+                <div style={{ fontSize: 13.5, lineHeight: 1.45, color: '#ffe6ef' }}>
+                  {petalMessages[selectedPetal ?? 0]}
+                </div>
               </div>
-            </div>
-            <div style={{ fontSize: 14, lineHeight: 1.5, color: '#ffe6ef' }}>
-              {petalMessages[selectedPetal ?? 0]}
-            </div>
-          </div>
+            </>
+          )}
         </div>
       )}
     </div>

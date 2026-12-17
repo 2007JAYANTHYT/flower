@@ -59,7 +59,7 @@ export default function GiftIntro() {
         </div>
 
         <div className="intro-credit">
-          10 interactive WebGL worlds: all 5 Creative Code Reels by Arpita Tech AI (01–05) + 5 brand-new surprises (06–10).
+          12 interactive WebGL worlds for mobile &amp; desktop: 5 Creative Code Reels by Arpita Tech AI (01–05) + 7 interactive surprises (06–12).
         </div>
       </div>
     </div>

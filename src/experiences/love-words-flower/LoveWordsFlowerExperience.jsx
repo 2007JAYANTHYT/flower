@@ -4,6 +4,7 @@ import languages from './utils/languageData.json'
 import { loadFonts } from './utils/fonts'
 import { buildAtlas } from './utils/textAtlas'
 import { buildFlower } from './utils/petalCoordinates'
+import { getSafeDpr, isMobileDevice } from '../../utils/device'
 import Experience from './components/Experience'
 
 let cachedData = null
@@ -14,8 +15,8 @@ function getFlowerData() {
   if (!loadingPromise) {
     loadingPromise = loadFonts().then((stacks) => {
       const atlas = buildAtlas(languages, stacks)
-      const small = Math.min(window.innerWidth, window.innerHeight) < 700
-      const flower = buildFlower(atlas.entries, { density: small ? 0.6 : 1 })
+      const mobile = isMobileDevice()
+      const flower = buildFlower(atlas.entries, { density: mobile ? 0.45 : 1 })
       cachedData = { atlas, flower }
       return cachedData
     })
@@ -45,7 +46,7 @@ export default function LoveWordsFlowerExperience({ playId, paused, recipientNam
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%', background: '#070306' }}>
       <Canvas
-        dpr={[1, 2]}
+        dpr={getSafeDpr()}
         gl={{ antialias: false, powerPreference: 'high-performance' }}
         camera={{ fov: 38, near: 0.05, far: 250, position: [3, 2, 4] }}
       >

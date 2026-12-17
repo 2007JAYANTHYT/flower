@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { Canvas, useFrame } from '@react-three/fiber'
 import { OrbitControls, MeshReflectorMaterial, Html } from '@react-three/drei'
 import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing'
 import * as THREE from 'three'
-import { playChime } from '../../audio/soundscape'
+import { ensureAudio, playChime } from '../../audio/soundscape'
+import { getReflectorResolution, getSafeDpr, isMobileDevice } from '../../utils/device'
 
 const SHAPES = ['rose', 'heart', 'crown']
 const DEFAULT_WISHES = [
@@ -238,7 +239,10 @@ function HeroLantern({ lantern, paused }) {
         <cylinderGeometry args={[0.26, 0.18, 0.62, 12]} />
         <meshBasicMaterial color="#ffd588" toneMapped={false} />
       </mesh>
-      <pointLight color="#ffaa4c" intensity={4.5} distance={7} />
+      <mesh>
+        <sphereGeometry args={[0.62, 12, 12]} />
+        <meshBasicMaterial color="#ff9d42" transparent opacity={0.18} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+      </mesh>
       {visibleTag && (
         <Html center distanceFactor={14} position={[0, 0.65, 0]}>
           <div
@@ -285,27 +289,38 @@ function MountainRidge() {
 }
 
 function ClickTarget({ onLaunch }) {
+  const downPos = useRef(null)
+  const recordDown = (e) => {
+    downPos.current = { x: e.clientX, y: e.clientY }
+  }
+  const handleUp = (e, mode) => {
+    if (!downPos.current) return
+    const dist = Math.hypot(e.clientX - downPos.current.x, e.clientY - downPos.current.y)
+    downPos.current = null
+    if (dist > 14) return
+    e.stopPropagation()
+    const pt = e.point
+    if (mode === 'lake') {
+      onLaunch(Math.max(-14, Math.min(14, pt.x)), 0.4, Math.max(-24, Math.min(2, pt.z)))
+    } else {
+      onLaunch(Math.max(-14, Math.min(14, pt.x)), Math.max(0.5, Math.min(6, pt.y * 0.45)), -8 - Math.random() * 8)
+    }
+  }
   return (
     <group>
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
         position={[0, 0.02, 0]}
-        onClick={(e) => {
-          e.stopPropagation()
-          const pt = e.point
-          onLaunch(Math.max(-14, Math.min(14, pt.x)), 0.4, Math.max(-24, Math.min(2, pt.z)))
-        }}
+        onPointerDown={recordDown}
+        onPointerUp={(e) => handleUp(e, 'lake')}
       >
         <planeGeometry args={[120, 120]} />
         <meshBasicMaterial transparent opacity={0} />
       </mesh>
       <mesh
         position={[0, 8, -16]}
-        onClick={(e) => {
-          e.stopPropagation()
-          const pt = e.point
-          onLaunch(Math.max(-14, Math.min(14, pt.x)), Math.max(0.5, Math.min(6, pt.y * 0.45)), -8 - Math.random() * 8)
-        }}
+        onPointerDown={recordDown}
+        onPointerUp={(e) => handleUp(e, 'sky')}
       >
         <planeGeometry args={[90, 36]} />
         <meshBasicMaterial transparent opacity={0} />
@@ -319,8 +334,10 @@ export default function WishLanternSky({ paused, recipientName }) {
   const [wishText, setWishText] = useState('')
   const [lanterns, setLanterns] = useState([])
   const wishCounter = useRef(0)
+  const mobile = isMobileDevice()
 
   const releaseLantern = (x = (Math.random() - 0.5) * 8, y = 0.4, z = -5 - Math.random() * 6) => {
+    ensureAudio()
     const custom = wishText.trim()
     const fallback = recipientName?.trim()
       ? `For ${recipientName.trim()}: ${DEFAULT_WISHES[wishCounter.current % DEFAULT_WISHES.length]}`
@@ -330,7 +347,7 @@ export default function WishLanternSky({ paused, recipientName }) {
     if (custom) setWishText('')
     playChime(wishCounter.current, 0.2, 2.4, Math.max(-0.8, Math.min(0.8, x / 12)))
     setLanterns((prev) => [
-      ...prev.slice(-14),
+      ...prev.slice(-10),
       { id: Date.now() + Math.random(), x, y, z, text, seed: Math.random() * 10 },
     ])
   }
@@ -344,9 +361,9 @@ export default function WishLanternSky({ paused, recipientName }) {
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%', background: '#030612' }}>
       <Canvas
-        dpr={[1, 2]}
+        dpr={getSafeDpr()}
         gl={{ antialias: false, powerPreference: 'high-performance' }}
-        camera={{ fov: 46, near: 0.1, far: 250, position: [0, 3.2, 11] }}
+        camera={{ fov: mobile ? 54 : 46, near: 0.1, far: 250, position: [0, 3.2, 11] }}
       >
         <color attach="background" args={['#040716']} />
         <fog attach="fog" args={['#040716', 18, 65]} />
@@ -366,9 +383,9 @@ export default function WishLanternSky({ paused, recipientName }) {
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
           <planeGeometry args={[180, 180]} />
           <MeshReflectorMaterial
-            resolution={512}
-            blur={[220, 60]}
-            mixBlur={0.45}
+            resolution={getReflectorResolution()}
+            blur={mobile ? [0, 0] : [220, 60]}
+            mixBlur={mobile ? 0 : 0.45}
             mixStrength={42}
             mirror={0.88}
             color="#0b1124"
@@ -388,7 +405,7 @@ export default function WishLanternSky({ paused, recipientName }) {
           target={[0, 3.8, -8]}
         />
 
-        <EffectComposer multisampling={2}>
+        <EffectComposer multisampling={0}>
           <Bloom mipmapBlur luminanceThreshold={0.78} intensity={0.75} radius={0.65} />
           <Vignette eskil={false} offset={0.28} darkness={0.58} />
         </EffectComposer>

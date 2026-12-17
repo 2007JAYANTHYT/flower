@@ -147,14 +147,14 @@ export function ReelOverlay({ recipientName }) {
   const sh = '0 2px 22px rgba(60,20,0,.45), 0 1px 3px rgba(0,0,0,.25)'
   return (
     <div id="reel-ov" style={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none', color: '#fff', textAlign: 'center' }}>
-      <div id="r-clock" style={{ position: 'absolute', top: 68, left: 0, right: 0, font: '600 14px Manrope', letterSpacing: 5, opacity: 0, textShadow: '0 1px 8px rgba(0,0,0,.4)' }} />
+      <div id="r-clock" style={{ position: 'absolute', top: 64, left: 0, right: 0, font: '600 13px Manrope', letterSpacing: 4, opacity: 0, textShadow: '0 1px 8px rgba(0,0,0,.4)' }} />
       <div id="r-shade" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 420, background: 'linear-gradient(rgba(45,18,4,.42), rgba(45,18,4,.18) 55%, transparent)', opacity: 0 }} />
-      <div id="r-title" style={{ position: 'absolute', top: '16%', left: 32, right: 32, textShadow: sh, opacity: 0 }}>
-        <div style={{ font: '600 14px Manrope', letterSpacing: 6, opacity: 0.9, marginBottom: 12 }}>
+      <div id="r-title" style={{ position: 'absolute', top: '18%', left: 20, right: 20, textShadow: sh, opacity: 0 }}>
+        <div style={{ font: '600 13px Manrope', letterSpacing: 5, opacity: 0.9, marginBottom: 10 }}>
           {recipientName?.trim() ? `FOR ${recipientName.trim().toUpperCase()}` : 'POV'}
         </div>
-        <div style={{ font: '600 48px/1.02 "Cormorant Garamond"' }}>she loves flowers…</div>
-        <div style={{ font: 'italic 500 30px/1.15 "Cormorant Garamond"', marginTop: 10 }}>
+        <div style={{ font: '600 clamp(30px, 7.5vw, 48px)/1.04 "Cormorant Garamond"' }}>she loves flowers…</div>
+        <div style={{ font: 'italic 500 clamp(20px, 5vw, 30px)/1.18 "Cormorant Garamond"', marginTop: 10 }}>
           so I coded {recipientName?.trim() ? recipientName.trim() : 'her'} a garden<br />that never wilts
         </div>
       </div>

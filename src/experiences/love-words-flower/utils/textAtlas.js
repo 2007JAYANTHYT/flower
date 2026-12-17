@@ -2,16 +2,18 @@
 // The browser's own text shaper does the work, so Devanagari conjuncts, Bengali,
 // Tamil, Thai, Khmer, Nastaliq Urdu and joined Arabic all render correctly.
 import * as THREE from 'three'
-
-const FONT_PX = 84
-const CELL = 128 // atlas row height (px); every word instance has this aspect basis
-const PAD = 16
-const ATLAS_W = 4096
+import { isMobileDevice } from '../../../utils/device'
 
 // per-script optical size tweaks so all languages read at a similar visual size
 const SIZE = { latin: 1.18, greek: 1.06, urdu: 0.78, jp: 0.95, kr: 0.95, sc: 0.95, tc: 0.95, arabic: 1.1, hebrew: 1.05 }
 
 export function buildAtlas(phrases, stacks) {
+  const mobile = isMobileDevice()
+  const FONT_PX = mobile ? 52 : 84
+  const CELL = mobile ? 80 : 128
+  const PAD = mobile ? 10 : 16
+  const ATLAS_W = mobile ? 2048 : 4096
+
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')
   const measured = phrases.map((p) => {
@@ -65,7 +67,7 @@ export function buildAtlas(phrases, stacks) {
   texture.generateMipmaps = true
   texture.minFilter = THREE.LinearMipmapLinearFilter
   texture.magFilter = THREE.LinearFilter
-  texture.anisotropy = 8
+  texture.anisotropy = mobile ? 2 : 8
   texture.needsUpdate = true
   return { texture, entries, canvas }
 }

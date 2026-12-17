@@ -1,8 +1,8 @@
-# Flower Love U — 10 Interactive Coded Surprises
+# Flower Love U — 12 Interactive Coded Surprises (Android Web & Desktop)
 
-A unified WebGL / React Three Fiber / GLSL generative art gift featuring **all 5 iconic interactive reels** from [`Argupta99/creative-code-reels`](https://github.com/Argupta99/creative-code-reels) plus **5 brand-new interactive surprises**, personalizable love notes, procedural Web Audio music, and shareable gift links.
+A mobile-ready & desktop WebGL / React Three Fiber / GLSL generative art gift featuring **all 5 interactive reels** from [`Argupta99/creative-code-reels`](https://github.com/Argupta99/creative-code-reels) plus **7 brand-new interactive surprises**, personalizable love notes, procedural Web Audio music, and shareable gift links.
 
-## Included Worlds (01–10)
+## Included Worlds (01–12)
 
 ### Creative Code Reels (01–05)
 1. **The Language of Love** — 23,000 "I love you" sentences in 117 languages & native scripts assembling into a blooming peony-rose above a reflective mirror floor.
@@ -11,12 +11,14 @@ A unified WebGL / React Three Fiber / GLSL generative art gift featuring **all 5
 4. **4,000 Birds → Love Heart** — 4,000 wireframe boid birds dissolving into 460,000 TouchDesigner-style particles forming a 117-language 3D dot-matrix heart.
 5. **Code Sakura** — Recursive 3D cherry-blossom tree growing from a glowing green code skeleton to bark wood, pink blossoms, and falling petals.
 
-### New Interactive Surprises (06–10)
-6. **Wish Lantern Sky** — Midnight lake reflection with morphing 3D constellations (*Rose*, *Heart*, *Crown*); click anywhere or type a wish to release glowing sky lanterns with celesta chimes.
-7. **Crystal Aurora Rose** — Translucent iridescent glass rose inside a northern-lights shader curtain with cursor-reactive stardust and a clickable heartbeat pulse that shifts color worlds.
-8. **Secret Wax-Sealed Lotus** — Break the golden wax seal on a 3D velvet envelope to unfold a 12-petal Origami Lotus; click any petal to reveal hidden love notes.
-9. **Soundgarden Symphony** — Procedural Web Audio music box & playable crystal bell petals (click or press keys `1`–`8`) that bloom radial light flowers across an FFT-reactive mirror pool.
-10. **Infinity & Skyworks Finale** — 26,000-particle Möbius infinity ribbon cradling a beating heart, paired with click-to-launch 3D peony, heart, willow, and sakura fireworks.
+### New Interactive Surprises (06–12)
+6. **Wish Lantern Sky** — Midnight lake reflection with morphing 3D constellations (*Rose*, *Heart*, *Crown*); tap anywhere or type a wish to release glowing sky lanterns with celesta chimes.
+7. **Crystal Aurora Rose** — Translucent iridescent glass rose inside a northern-lights shader curtain with cursor/touch-reactive stardust and a tappable heartbeat pulse that shifts color worlds.
+8. **Secret Wax-Sealed Lotus** — Break the golden wax seal on a 3D velvet envelope to unfold a 12-petal Origami Lotus; tap any petal to reveal hidden love notes.
+9. **Soundgarden Symphony** — Procedural Web Audio music box & playable crystal bell petals (tap or press keys `1`–`8`) that bloom radial light flowers across an FFT-reactive mirror pool.
+10. **Infinity & Skyworks Finale** — 26,000-particle Möbius infinity ribbon cradling a beating heart, paired with tap-to-launch 3D peony, heart, willow, and sakura fireworks.
+11. **Touch-to-Bloom Garden** — Tap or drag your finger across the mirror pond to sprout glowing 3D flowers with pentatonic chimes, or launch a Bouquet Shower.
+12. **Galaxy Heart Oracle** — Swirling rose-gold spiral galaxy cradling a tappable Crystal Heart that bursts stardust and reveals personalized starlight promises.
 
 ## Run Locally
 

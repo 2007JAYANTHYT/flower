@@ -1,11 +1,17 @@
 import { useEffect, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import Scene from './Scene'
+import { getSafeDpr, isMobileDevice } from '../../utils/device'
 
 function usePortraitStage(enabled) {
   const calc = () => {
     if (!enabled) {
-      return { w: window.innerWidth, h: window.innerHeight, dpr: Math.min(window.devicePixelRatio || 1, 2) }
+      const mobile = isMobileDevice()
+      return {
+        w: window.innerWidth,
+        h: window.innerHeight,
+        dpr: mobile ? Math.min(window.devicePixelRatio || 1, 1.5) : Math.min(window.devicePixelRatio || 1, 2),
+      }
     }
     let h = window.innerHeight
     let w = (h * 9) / 16
@@ -13,7 +19,7 @@ function usePortraitStage(enabled) {
       w = window.innerWidth
       h = (w * 16) / 9
     }
-    return { w: Math.floor(w), h: Math.floor(h), dpr: 1920 / Math.floor(h) }
+    return { w: Math.floor(w), h: Math.floor(h), dpr: Math.min(1920 / Math.floor(h), 2) }
   }
   const [s, set] = useState(calc)
   useEffect(() => {
@@ -26,10 +32,12 @@ function usePortraitStage(enabled) {
 }
 
 export default function ParticleRoseBouquetExperience({ playId, paused }) {
+  const mobile = isMobileDevice()
   const [portrait, setPortrait] = useState(false)
   const stage = usePortraitStage(portrait)
   const [exportReq, setExportReq] = useState(null)
   const [progress, setProgress] = useState(null)
+  const canExport = typeof window !== 'undefined' && typeof window.VideoEncoder !== 'undefined' && !mobile
 
   return (
     <div
@@ -50,13 +58,13 @@ export default function ParticleRoseBouquetExperience({ playId, paused }) {
         }}
       >
         <Canvas
-          dpr={stage.dpr}
-          gl={{ antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }}
+          dpr={portrait ? stage.dpr : getSafeDpr()}
+          gl={{ antialias: false, preserveDrawingBuffer: canExport, powerPreference: 'high-performance' }}
           camera={{ fov: 38, near: 0.1, far: 200, position: [0, 1, 30] }}
         >
           <Scene
             key={playId}
-            density={1}
+            density={mobile ? 0.42 : 1}
             playId={playId}
             paused={paused}
             exportRequest={exportReq}
@@ -66,25 +74,28 @@ export default function ParticleRoseBouquetExperience({ playId, paused }) {
         </Canvas>
       </div>
 
-      <div style={{ position: 'absolute', top: 18, right: 18, display: 'flex', gap: 8, zIndex: 20 }}>
-        <button onClick={() => setPortrait((p) => !p)} className="hg-pill">
-          {portrait ? '⤢ Widescreen' : '▮ 9:16 Reel Frame'}
-        </button>
-        {progress === null ? (
-          <button
-            onClick={() => {
-              setProgress(0)
-              setExportReq({ fps: 30, id: Date.now() })
-            }}
-            className="hg-pill"
-            title="Export 1080×1920 30fps MP4"
-          >
-            ⬇ Export MP4
+      {!mobile && (
+        <div style={{ position: 'absolute', top: 18, right: 18, display: 'flex', gap: 8, zIndex: 20 }}>
+          <button onClick={() => setPortrait((p) => !p)} className="hg-pill">
+            {portrait ? '⤢ Widescreen' : '▮ 9:16 Reel Frame'}
           </button>
-        ) : (
-          <span className="hg-pill">Exporting {Math.round(progress * 100)}%…</span>
-        )}
-      </div>
+          {canExport &&
+            (progress === null ? (
+              <button
+                onClick={() => {
+                  setProgress(0)
+                  setExportReq({ fps: 30, id: Date.now() })
+                }}
+                className="hg-pill"
+                title="Export 1080×1920 30fps MP4"
+              >
+                ⬇ Export MP4
+              </button>
+            ) : (
+              <span className="hg-pill">Exporting {Math.round(progress * 100)}%…</span>
+            ))}
+        </div>
+      )}
 
       {progress !== null && (
         <div

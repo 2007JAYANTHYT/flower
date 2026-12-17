@@ -8,6 +8,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import LANG from './phrases.json'
 import { loadFonts } from '../love-words-flower/utils/fonts'
+import { isMobileDevice } from '../../utils/device'
 
 let cachedStacks = null
 async function ensureStacks() {
@@ -19,6 +20,7 @@ export default function LoveHeartTDExperience({ playId, paused, recipientName })
   const containerRef = useRef(null)
   const pausedRef = useRef(paused)
   pausedRef.current = paused
+  const mobile = isMobileDevice()
 
   const [hudState, setHudState] = useState({
     tl: 'LOVE_v2.toe\nframe   0000 / 0600\nstate   FLOCK',
@@ -45,7 +47,10 @@ export default function LoveHeartTDExperience({ playId, paused, recipientName })
     let H = host.clientHeight || window.innerHeight
 
     const DUR = 20, FPS = 30, SUB = 2
-    const NB = 4000, NT = 260000, NS = 200000, NP = NT + NS
+    const NB = mobile ? 1200 : 4000
+    const NT = mobile ? 72000 : 260000
+    const NS = mobile ? 48000 : 200000
+    const NP = NT + NS
     const HS_ = 4.4
     const TD0 = 4.4, TD1 = 6.0, FORM0 = 6.0, FORM1 = 8.8, VAN0 = 14.4, VAN1 = 16.6
     let seed = 21
@@ -61,8 +66,8 @@ export default function LoveHeartTDExperience({ playId, paused, recipientName })
       return Math.PI * k * k * (3 - 2 * k) + 0.2 * Math.sin(t * 0.6)
     }
 
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
-    const PX = Math.min(window.devicePixelRatio || 1, 2)
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: !mobile, powerPreference: 'high-performance' })
+    const PX = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2)
     renderer.setPixelRatio(PX)
     renderer.setSize(W, H, false)
     renderer.setClearColor(0x000000, 1)
@@ -90,7 +95,7 @@ export default function LoveHeartTDExperience({ playId, paused, recipientName })
       scene.add(grid)
     }
     {
-      const n = 6000, p = new Float32Array(n * 3), s = new Float32Array(n)
+      const n = mobile ? 2000 : 6000, p = new Float32Array(n * 3), s = new Float32Array(n)
       for (let i = 0; i < n; i++) {
         p.set([(rnd() - 0.5) * 70, (rnd() - 0.5) * 50, (rnd() - 0.5) * 70 - 6], i * 3)
         s[i] = rnd()
@@ -126,7 +131,7 @@ export default function LoveHeartTDExperience({ playId, paused, recipientName })
       const l = Math.hypot(...g) || 1
       return [g[0] / l, g[1] / l, g[2] / l, l]
     }
-    const core = new MarchingCubes(84, new THREE.MeshBasicMaterial({ color: 0x000000 }), false, false, 140000)
+    const core = new MarchingCubes(mobile ? 48 : 84, new THREE.MeshBasicMaterial({ color: 0x000000 }), false, false, mobile ? 48000 : 140000)
     {
       const R = core.size
       core.isolation = 0
@@ -145,10 +150,12 @@ export default function LoveHeartTDExperience({ playId, paused, recipientName })
     scene.add(core)
 
     const NL = LANG.length
-    const CW = 1024, CH = 112
+    const CW = mobile ? 512 : 1024
+    const CH = mobile ? 56 : 112
     const widths = new Float32Array(NL)
     const masks = []
-    const ATW = 4096, COLS = 4
+    const ATW = mobile ? 2048 : 4096
+    const COLS = 4
     const atlas = document.createElement('canvas')
     atlas.width = atlas.height = ATW
     const actx = atlas.getContext('2d')
@@ -161,33 +168,37 @@ export default function LoveHeartTDExperience({ playId, paused, recipientName })
       c.width = CW
       c.height = CH
       const x = c.getContext('2d', { willReadFrequently: true })
+      const baseFs = mobile ? 32 : 64
+      const padPx = mobile ? 12 : 24
       LANG.forEach(([, s, f], i) => {
         const fontStack = stacks[f] || '"Noto Serif", serif'
         x.fillStyle = '#000'
         x.fillRect(0, 0, CW, CH)
         x.fillStyle = '#fff'
         x.textBaseline = 'middle'
-        let fs = 64
+        let fs = baseFs
         x.font = `600 ${fs}px ${fontStack}`
         let w = x.measureText(s).width
-        if (w > CW - 24) {
-          fs = Math.floor((fs * (CW - 24)) / w)
+        if (w > CW - padPx) {
+          fs = Math.floor((fs * (CW - padPx)) / Math.max(w, 1))
           x.font = `600 ${fs}px ${fontStack}`
           w = x.measureText(s).width
         }
         const rtl = /[\u0590-\u06ff]/.test(s)
         x.direction = rtl ? 'rtl' : 'ltr'
         x.textAlign = rtl ? 'right' : 'left'
-        x.fillText(s, rtl ? 12 + w : 12, CH / 2 + 2)
-        widths[i] = (w + 24) / CH
+        x.fillText(s, rtl ? padPx / 2 + w : padPx / 2, CH / 2 + 1)
+        widths[i] = Math.max(0.5, (w + padPx) / CH)
         actx.drawImage(c, (i % COLS) * CW, Math.floor(i / COLS) * CH)
         const d = x.getImageData(0, 0, CW, CH).data
         const pts = []
+        const scanW = Math.min(CW, Math.ceil(w + padPx))
         for (let yy = 0; yy < CH; yy++) {
-          for (let xx = 0; xx < w + 24; xx++) {
-            if (d[(yy * CW + xx) * 4] > 120) pts.push(xx, yy)
+          for (let xx = 0; xx < scanW; xx++) {
+            if (d[(yy * CW + xx) * 4] > 110) pts.push(xx, yy)
           }
         }
+        if (pts.length === 0) pts.push(Math.floor(scanW / 2), Math.floor(CH / 2))
         masks.push(Int16Array.from(pts))
       })
       atlasTex.needsUpdate = true
@@ -314,10 +325,20 @@ export default function LoveHeartTDExperience({ playId, paused, recipientName })
     birds.frustumCulled = false
     scene.add(birds)
 
-    const BTEX = new Float32Array(64 * 64 * 4)
-    BTEX.fill(0)
-    for (let i = 0; i < NB; i++) BTEX[i * 4 + 3] = 99
-    const birdTex = new THREE.DataTexture(BTEX, 64, 64, THREE.RGBAFormat, THREE.FloatType)
+    // Use HalfFloatType DataTexture for universal Android WebGL2 compatibility
+    const toHalf = THREE.DataUtils.toHalfFloat
+    const BTEX = new Uint16Array(64 * 64 * 4)
+    const H0 = toHalf(0)
+    const H99 = toHalf(99)
+    for (let i = 0; i < 64 * 64; i++) {
+      BTEX[i * 4] = H0
+      BTEX[i * 4 + 1] = H0
+      BTEX[i * 4 + 2] = H0
+      BTEX[i * 4 + 3] = H99
+    }
+    const birdTex = new THREE.DataTexture(BTEX, 64, 64, THREE.RGBAFormat, THREE.HalfFloatType)
+    birdTex.minFilter = THREE.NearestFilter
+    birdTex.magFilter = THREE.NearestFilter
     birdTex.needsUpdate = true
 
     const COMMON = `${ROT_GLSL}
@@ -338,7 +359,7 @@ export default function LoveHeartTDExperience({ playId, paused, recipientName })
         i++
       }
       let GM = 0
-      for (let k = 0; k < 40000; k++) {
+      for (let k = 0; k < 24000; k++) {
         const x = rnd() * 3 - 1.5, y = rnd() * 3 - 1.5, z = rnd() * 2 - 1
         if (Math.abs(F(x, y, z)) < 0.01) GM = Math.max(GM, gradF(x, y, z)[3])
       }
@@ -405,7 +426,7 @@ export default function LoveHeartTDExperience({ playId, paused, recipientName })
             a *= isText > 0.5 ? 0.85*(1.0 - 0.85*held) : 0.3;
             a *= 1.0 + band*1.5;
             vec4 mv = viewMatrix*vec4(p,1.); gl_Position = a <= 0.001 ? vec4(2.,2.,2.,1.) : projectionMatrix*mv;
-            gl_PointSize = (isText > 0.5 ? 1.25 : 1.0) * uPx;
+            gl_PointSize = (isText > 0.5 ? 1.35 : 1.05) * uPx;
             vA = a;
           }`,
         fragmentShader: `varying vec3 vC; varying float vA; void main(){ gl_FragColor = vec4(vC*vA, 1.); }`,
@@ -468,7 +489,6 @@ export default function LoveHeartTDExperience({ playId, paused, recipientName })
       scene.add(wordMesh)
     }
 
-    // Flock simulation
     const CELL = 0.9, HSZ = 1 << 15
     const cellCount = new Int32Array(HSZ), cellStart = new Int32Array(HSZ), sorted = new Int32Array(NB), cellOf = new Int32Array(NB)
     const hash = (x, y, z) => (((x * 73856093) ^ (y * 19349663) ^ (z * 83492791)) >>> 0) & (HSZ - 1)
@@ -489,7 +509,7 @@ export default function LoveHeartTDExperience({ playId, paused, recipientName })
       }
       for (let i = 0; i < NB; i++) {
         TDB[i] = TD0 + rnd() * (TD1 - TD0)
-        BTEX[i * 4 + 3] = 99
+        BTEX[i * 4 + 3] = H99
       }
       birdTex.needsUpdate = true
     }
@@ -526,7 +546,7 @@ export default function LoveHeartTDExperience({ playId, paused, recipientName })
                 ax += V[j * 3]; ay += V[j * 3 + 1]; az += V[j * 3 + 2]
                 cxs += dx; cys += dy; czs += dz
                 if (d2 < SEP2) { const inv = 1 / (d2 + 0.01); sx -= dx * inv; sy -= dy * inv; sz -= dz * inv }
-                if (++n >= 10) break outer
+                if (++n >= 8) break outer
               }
             }
           }
@@ -556,7 +576,10 @@ export default function LoveHeartTDExperience({ playId, paused, recipientName })
         PH[i] += dt * (12 + sp * 1.3 + (i % 7))
         if (!captured[i] && t + dt >= TDB[i]) {
           captured[i] = 1
-          BTEX.set([P[i * 3], P[i * 3 + 1], P[i * 3 + 2], TDB[i]], i * 4)
+          BTEX[i * 4] = toHalf(P[i * 3])
+          BTEX[i * 4 + 1] = toHalf(P[i * 3 + 1])
+          BTEX[i * 4 + 2] = toHalf(P[i * 3 + 2])
+          BTEX[i * 4 + 3] = toHalf(TDB[i])
           changed = true
         }
       }
@@ -623,7 +646,7 @@ export default function LoveHeartTDExperience({ playId, paused, recipientName })
         const livePts = t < TD0 ? 0 : Math.round(NP * Math.min(1, sm(TD0, FORM1, t)))
         setHudState({
           tl: `LOVE_v2.toe\nframe   ${pad(f, 4)} / 0600\nstate   ${phase}`,
-          tr: `birds    ${t < TD1 + 0.3 ? '4,000' : '0'}\npoints   ${livePts.toLocaleString('en-US')}\nnoise    ${(0.35 + 0.25 * Math.sin(t * 0.7)).toFixed(3)}`,
+          tr: `birds    ${t < TD1 + 0.3 ? NB.toLocaleString('en-US') : '0'}\npoints   ${livePts.toLocaleString('en-US')}\nnoise    ${(0.35 + 0.25 * Math.sin(t * 0.7)).toFixed(3)}`,
           bl: `rot.y  ${(heartRot(t) * 57.2958).toFixed(1)}°\nfeedback ${feedback.uniforms.damp.value.toFixed(2)}`,
           bigOp: sm(0.05, 0.35, t) * (1 - sm(3.4, 3.9, t)),
           midOp: sm(9.0, 9.6, t) * (1 - sm(14.0, 14.5, t)),
@@ -679,40 +702,38 @@ export default function LoveHeartTDExperience({ playId, paused, recipientName })
       birdTex.dispose()
       canvas.remove()
     }
-  }, [playId])
+  }, [playId, mobile])
 
   return (
     <div ref={containerRef} style={{ position: 'relative', width: '100%', height: '100%', background: '#000', overflow: 'hidden' }}>
-      {/* TouchDesigner corner reticles + HUD */}
-      <div style={{ position: 'absolute', inset: 22, pointerEvents: 'none' }}>
-        <div style={{ position: 'absolute', top: 0, left: 0, width: 16, height: 16, borderTop: '1px solid rgba(255,255,255,0.35)', borderLeft: '1px solid rgba(255,255,255,0.35)' }} />
-        <div style={{ position: 'absolute', top: 0, right: 0, width: 16, height: 16, borderTop: '1px solid rgba(255,255,255,0.35)', borderRight: '1px solid rgba(255,255,255,0.35)' }} />
-        <div style={{ position: 'absolute', bottom: 68, left: 0, width: 16, height: 16, borderBottom: '1px solid rgba(255,255,255,0.35)', borderLeft: '1px solid rgba(255,255,255,0.35)' }} />
-        <div style={{ position: 'absolute', bottom: 68, right: 0, width: 16, height: 16, borderBottom: '1px solid rgba(255,255,255,0.35)', borderRight: '1px solid rgba(255,255,255,0.35)' }} />
-        <pre style={{ position: 'absolute', top: 14, left: 16, margin: 0, font: '11px/1.55 "JetBrains Mono", monospace', color: 'rgba(255,255,255,0.6)' }}>{hudState.tl}</pre>
-        <pre style={{ position: 'absolute', top: 14, right: 16, margin: 0, textAlign: 'right', font: '11px/1.55 "JetBrains Mono", monospace', color: 'rgba(255,255,255,0.6)' }}>{hudState.tr}</pre>
-        <pre style={{ position: 'absolute', bottom: 80, left: 16, margin: 0, font: '11px/1.55 "JetBrains Mono", monospace', color: 'rgba(255,255,255,0.6)' }}>{hudState.bl}</pre>
+      <div style={{ position: 'absolute', inset: mobile ? 12 : 22, pointerEvents: 'none' }}>
+        <div style={{ position: 'absolute', top: 0, left: 0, width: 14, height: 14, borderTop: '1px solid rgba(255,255,255,0.35)', borderLeft: '1px solid rgba(255,255,255,0.35)' }} />
+        <div style={{ position: 'absolute', top: 0, right: 0, width: 14, height: 14, borderTop: '1px solid rgba(255,255,255,0.35)', borderRight: '1px solid rgba(255,255,255,0.35)' }} />
+        <div style={{ position: 'absolute', bottom: mobile ? 64 : 68, left: 0, width: 14, height: 14, borderBottom: '1px solid rgba(255,255,255,0.35)', borderLeft: '1px solid rgba(255,255,255,0.35)' }} />
+        <div style={{ position: 'absolute', bottom: mobile ? 64 : 68, right: 0, width: 14, height: 14, borderBottom: '1px solid rgba(255,255,255,0.35)', borderRight: '1px solid rgba(255,255,255,0.35)' }} />
+        {!mobile && <pre style={{ position: 'absolute', top: 14, left: 16, margin: 0, font: '11px/1.55 "JetBrains Mono", monospace', color: 'rgba(255,255,255,0.6)' }}>{hudState.tl}</pre>}
+        <pre style={{ position: 'absolute', top: mobile ? 8 : 14, right: mobile ? 10 : 16, margin: 0, textAlign: 'right', font: `${mobile ? 9.5 : 11}px/1.5 "JetBrains Mono", monospace`, color: 'rgba(255,255,255,0.6)' }}>{hudState.tr}</pre>
+        {!mobile && <pre style={{ position: 'absolute', bottom: 80, left: 16, margin: 0, font: '11px/1.55 "JetBrains Mono", monospace', color: 'rgba(255,255,255,0.6)' }}>{hudState.bl}</pre>}
       </div>
 
-      {/* Narrative phase overlays */}
-      <div style={{ position: 'absolute', top: '12%', left: 0, right: 0, textAlign: 'center', pointerEvents: 'none', font: '600 42px/1.1 "Cormorant Garamond", serif', color: '#fff', opacity: hudState.bigOp }}>
-        4,000 birds<span style={{ color: '#ff2a43' }}>.</span>
+      <div style={{ position: 'absolute', top: '14%', left: 16, right: 16, textAlign: 'center', pointerEvents: 'none', font: '600 clamp(26px, 7vw, 42px)/1.1 "Cormorant Garamond", serif', color: '#fff', opacity: hudState.bigOp }}>
+        {mobile ? '1,200 birds' : '4,000 birds'}<span style={{ color: '#ff2a43' }}>.</span>
       </div>
-      <div style={{ position: 'absolute', top: '12%', left: 0, right: 0, textAlign: 'center', pointerEvents: 'none', font: '12px "JetBrains Mono", monospace', letterSpacing: 3, color: 'rgba(255,255,255,0.8)', opacity: hudState.midOp }}>
+      <div style={{ position: 'absolute', top: '14%', left: 16, right: 16, textAlign: 'center', pointerEvents: 'none', font: '11px "JetBrains Mono", monospace', letterSpacing: 2.5, color: 'rgba(255,255,255,0.8)', opacity: hudState.midOp }}>
         “I LOVE YOU” · <span style={{ color: '#ff2a43' }}>117</span> LANGUAGES
       </div>
-      <div style={{ position: 'absolute', bottom: '18%', left: 0, right: 0, textAlign: 'center', pointerEvents: 'none', opacity: hudState.endOp }}>
-        <div style={{ font: '600 38px/1.15 "Cormorant Garamond", serif', color: '#fff' }}>
+      <div style={{ position: 'absolute', bottom: '20%', left: 16, right: 16, textAlign: 'center', pointerEvents: 'none', opacity: hudState.endOp }}>
+        <div style={{ font: '600 clamp(24px, 6.5vw, 38px)/1.15 "Cormorant Garamond", serif', color: '#fff' }}>
           {recipientName?.trim() ? `For ${recipientName.trim()} — The language of love` : 'The language of love'}
         </div>
-        <div style={{ font: '11px "JetBrains Mono", monospace', letterSpacing: 4, color: '#ff2a43', marginTop: 10 }}>
-          460,000 PARTICLES · 117 SCRIPTS
+        <div style={{ font: '10.5px "JetBrains Mono", monospace', letterSpacing: 3, color: '#ff2a43', marginTop: 8 }}>
+          117 SCRIPTS · LOVE IN PARTICLES
         </div>
       </div>
 
       {!hudState.ready && (
-        <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', color: 'rgba(255,200,210,0.8)', fontFamily: '"JetBrains Mono", monospace', fontSize: 13 }}>
-          Initializing 4,000 boids & 460,000 heart particles…
+        <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', color: 'rgba(255,200,210,0.8)', fontFamily: '"JetBrains Mono", monospace', fontSize: 12 }}>
+          Initializing birds &amp; 117-language heart…
         </div>
       )}
     </div>

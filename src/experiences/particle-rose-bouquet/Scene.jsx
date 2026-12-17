@@ -100,7 +100,7 @@ export default function Scene({ density, playId, paused, onStats, exportRequest,
       <Backdrop />
       <Bouquet uniforms={uniforms} density={density} onStats={onStats} />
       <CameraRig cam={cam} clock={clock} />
-      <EffectComposer multisampling={4}>
+      <EffectComposer multisampling={0}>
         <Bloom mipmapBlur luminanceThreshold={0.7} luminanceSmoothing={0.25} intensity={0.32} radius={0.55} />
         <Vignette eskil={false} offset={0.32} darkness={0.7} />
       </EffectComposer>

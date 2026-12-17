@@ -1,8 +1,10 @@
 import { useEffect } from 'react'
 import { useGiftStore } from './store/giftStore'
+import { ensureAudio } from './audio/soundscape'
 import GiftIntro from './components/GiftIntro'
 import SurpriseDock from './components/SurpriseDock'
 import PersonalizeModal from './components/PersonalizeModal'
+import SceneErrorBoundary from './components/SceneErrorBoundary'
 
 import LoveWordsFlowerExperience from './experiences/love-words-flower/LoveWordsFlowerExperience'
 import HerGardenExperience from './experiences/her-garden/HerGardenExperience'
@@ -15,6 +17,8 @@ import CrystalAuroraRose from './experiences/surprises/CrystalAuroraRose'
 import OrigamiLoveLetter from './experiences/surprises/OrigamiLoveLetter'
 import SoundgardenSymphony from './experiences/surprises/SoundgardenSymphony'
 import InfinityFireworks from './experiences/surprises/InfinityFireworks'
+import TouchBloomMeadow from './experiences/surprises/TouchBloomMeadow'
+import GalaxyHeartOracle from './experiences/surprises/GalaxyHeartOracle'
 
 export default function App() {
   const {
@@ -32,6 +36,13 @@ export default function App() {
     nextExperience,
     set,
   } = useGiftStore()
+
+  // Unlock Web Audio on first tap/click anywhere (required on Android Chrome)
+  useEffect(() => {
+    const unlock = () => ensureAudio()
+    window.addEventListener('pointerdown', unlock, { once: true, passive: true })
+    return () => window.removeEventListener('pointerdown', unlock)
+  }, [])
 
   useEffect(() => {
     const onKey = (e) => {
@@ -89,14 +100,20 @@ export default function App() {
         return <SoundgardenSymphony paused={effectivePaused} />
       case 'infinity-fireworks':
         return <InfinityFireworks paused={effectivePaused} recipientName={recipientName} />
+      case 'touch-bloom-meadow':
+        return <TouchBloomMeadow paused={effectivePaused} recipientName={recipientName} />
+      case 'galaxy-heart-oracle':
+        return <GalaxyHeartOracle paused={effectivePaused} recipientName={recipientName} senderName={senderName} />
       default:
         return null
     }
   }
 
   return (
-    <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden', background: '#040206' }}>
-      {renderActive()}
+    <div style={{ position: 'relative', width: '100vw', height: '100dvh', overflow: 'hidden', background: '#040206' }}>
+      <SceneErrorBoundary resetKey={`${activeId}-${playId}`} onReload={replay} onNext={nextExperience}>
+        {renderActive()}
+      </SceneErrorBoundary>
       {!showIntro && <SurpriseDock />}
       {showIntro && <GiftIntro />}
       <PersonalizeModal />

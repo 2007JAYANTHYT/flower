@@ -5,6 +5,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
+import { isMobileDevice } from '../../utils/device'
 
 const STAGES = ['Skeleton', 'Wood', 'Blossoms', 'Petals']
 
@@ -13,6 +14,7 @@ export default function CodeSakuraExperience({ playId, paused }) {
   const pausedRef = useRef(paused)
   pausedRef.current = paused
   const [stageIdx, setStageIdx] = useState(0)
+  const mobile = isMobileDevice()
 
   useEffect(() => {
     const host = containerRef.current
@@ -41,10 +43,11 @@ export default function CodeSakuraExperience({ playId, paused }) {
 
     let W = host.clientWidth || window.innerWidth
     let H = host.clientHeight || window.innerHeight
-    const UPX = { value: (window.devicePixelRatio || 1) * H }
+    const pxRatio = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2)
+    const UPX = { value: pxRatio * H }
 
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: !mobile, powerPreference: 'high-performance' })
+    renderer.setPixelRatio(pxRatio)
     renderer.setSize(W, H, false)
     renderer.toneMapping = THREE.ACESFilmicToneMapping
     renderer.toneMappingExposure = 1.0
@@ -288,7 +291,7 @@ export default function CodeSakuraExperience({ playId, paused }) {
       return t
     })()
 
-    const NP = 1400
+    const NP = mobile ? 650 : 1400
     const petals = new THREE.InstancedMesh(
       new THREE.PlaneGeometry(0.09, 0.13),
       new THREE.MeshBasicMaterial({ map: petalTex, transparent: true, side: THREE.DoubleSide, depthWrite: false, color: 0xffffff }),
@@ -303,7 +306,7 @@ export default function CodeSakuraExperience({ playId, paused }) {
     })
     const dummy = new THREE.Object3D()
 
-    const NG = 2600
+    const NG = mobile ? 1100 : 2600
     let groundPetals
     {
       const g = new THREE.BufferGeometry(), p = new Float32Array(NG * 3), a = new Float32Array(NG)
@@ -448,11 +451,8 @@ export default function CodeSakuraExperience({ playId, paused }) {
 
   return (
     <div ref={containerRef} style={{ position: 'relative', width: '100%', height: '100%', background: '#000' }}>
-      <div style={{ position: 'absolute', left: 22, top: 20, pointerEvents: 'none', color: '#fff' }}>
-        <div style={{ fontFamily: 'Manrope, sans-serif', fontWeight: 600, fontSize: 22, letterSpacing: '-0.3px' }}>
-          <span style={{ color: '#8bff9e' }}>Code</span> <span style={{ color: '#ff8fb8' }}>Sakura</span>
-        </div>
-        <div style={{ marginTop: 8, display: 'flex', gap: 14, font: '12px "JetBrains Mono", monospace' }}>
+      <div style={{ position: 'absolute', left: mobile ? 16 : 22, top: mobile ? 14 : 94, pointerEvents: 'none', color: '#fff' }}>
+        <div style={{ marginTop: 4, display: 'flex', gap: 10, font: '11.5px "JetBrains Mono", monospace' }}>
           {STAGES.map((label, i) => (
             <span
               key={label}

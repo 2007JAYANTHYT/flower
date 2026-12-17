@@ -3,7 +3,8 @@ import { Canvas, useFrame } from '@react-three/fiber'
 import { OrbitControls, MeshReflectorMaterial } from '@react-three/drei'
 import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing'
 import * as THREE from 'three'
-import { playHeartbeat } from '../../audio/soundscape'
+import { ensureAudio, playHeartbeat } from '../../audio/soundscape'
+import { getReflectorResolution, getSafeDpr, isMobileDevice } from '../../utils/device'
 
 const MOODS = [
   { name: 'Crimson Velvet', primary: '#ff2b5e', secondary: '#ff96b2', auroraA: '#ff3377', auroraB: '#ffb36b' },
@@ -212,12 +213,11 @@ function CrystalRose({ mood, pulseRef, onHeartbeat, paused }) {
       new THREE.MeshPhysicalMaterial({
         color: new THREE.Color(mood.primary),
         emissive: new THREE.Color(mood.primary),
-        emissiveIntensity: 0.38,
-        roughness: 0.12,
-        metalness: 0.1,
-        transmission: 0.42,
-        thickness: 0.6,
-        ior: 1.5,
+        emissiveIntensity: 0.44,
+        roughness: 0.14,
+        metalness: 0.18,
+        transparent: true,
+        opacity: 0.9,
         iridescence: 1.0,
         iridescenceIOR: 1.38,
         clearcoat: 1.0,
@@ -272,9 +272,15 @@ function CrystalRose({ mood, pulseRef, onHeartbeat, paused }) {
       <group
         ref={groupRef}
         position={[0, 2.88, 0]}
-        onClick={(e) => {
-          e.stopPropagation()
-          onHeartbeat()
+        onPointerDown={(e) => { groupRef.current._dp = { x: e.clientX, y: e.clientY } }}
+        onPointerUp={(e) => {
+          const dp = groupRef.current?._dp
+          if (!dp) return
+          groupRef.current._dp = null
+          if (Math.hypot(e.clientX - dp.x, e.clientY - dp.y) < 16) {
+            e.stopPropagation()
+            onHeartbeat()
+          }
         }}
       >
         {/* Glowing Heart Core */}
@@ -309,8 +315,10 @@ export default function CrystalAuroraRose({ paused }) {
   const [moodIdx, setMoodIdx] = useState(0)
   const pulseRef = useRef(0)
   const mood = MOODS[moodIdx]
+  const mobile = isMobileDevice()
 
   const triggerHeartbeat = () => {
+    ensureAudio()
     pulseRef.current = 1.0
     setMoodIdx((i) => (i + 1) % MOODS.length)
     playHeartbeat()
@@ -319,14 +327,14 @@ export default function CrystalAuroraRose({ paused }) {
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%', background: '#040208' }}>
       <Canvas
-        dpr={[1, 2]}
+        dpr={getSafeDpr()}
         gl={{ antialias: false, powerPreference: 'high-performance' }}
-        camera={{ fov: 40, near: 0.1, far: 150, position: [0, 3.6, 6.8] }}
+        camera={{ fov: mobile ? 46 : 40, near: 0.1, far: 150, position: [0, 3.6, 6.8] }}
       >
         <color attach="background" args={['#040208']} />
         <fog attach="fog" args={['#040208', 12, 36]} />
 
-        <ambientLight intensity={0.7} color="#e8d6ff" />
+        <ambientLight intensity={0.75} color="#e8d6ff" />
         <pointLight position={[3, 6, 4]} intensity={22} color={mood.secondary} />
         <pointLight position={[-4, 4, -3]} intensity={18} color={mood.primary} />
         <spotLight position={[0, 9, 2]} angle={0.6} penumbra={0.9} intensity={30} color="#ffffff" />
@@ -339,9 +347,9 @@ export default function CrystalAuroraRose({ paused }) {
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
           <planeGeometry args={[120, 120]} />
           <MeshReflectorMaterial
-            resolution={512}
-            blur={[200, 50]}
-            mixBlur={0.3}
+            resolution={getReflectorResolution()}
+            blur={mobile ? [0, 0] : [200, 50]}
+            mixBlur={mobile ? 0 : 0.3}
             mixStrength={45}
             mirror={0.9}
             color="#0d0812"
@@ -359,15 +367,15 @@ export default function CrystalAuroraRose({ paused }) {
           target={[0, 2.4, 0]}
         />
 
-        <EffectComposer multisampling={2}>
+        <EffectComposer multisampling={0}>
           <Bloom mipmapBlur luminanceThreshold={0.76} intensity={0.65} radius={0.6} />
           <Vignette eskil={false} offset={0.3} darkness={0.6} />
         </EffectComposer>
       </Canvas>
 
-      <div style={{ position: 'absolute', top: 18, right: 18, display: 'flex', gap: 8, zIndex: 20 }}>
+      <div style={{ position: 'absolute', top: 14, right: 14, display: 'flex', gap: 8, zIndex: 20 }}>
         <button onClick={triggerHeartbeat} className="hg-pill" style={{ borderColor: mood.secondary }}>
-          💓 Heartbeat Pulse · {mood.name}
+          💓 {mood.name}
         </button>
       </div>
     </div>

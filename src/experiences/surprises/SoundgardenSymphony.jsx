@@ -3,7 +3,8 @@ import { Canvas, useFrame } from '@react-three/fiber'
 import { OrbitControls, MeshReflectorMaterial } from '@react-three/drei'
 import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing'
 import * as THREE from 'three'
-import { getAudioAnalyser, playChime } from '../../audio/soundscape'
+import { ensureAudio, getAudioAnalyser, playChime } from '../../audio/soundscape'
+import { getReflectorResolution, getSafeDpr, isMobileDevice } from '../../utils/device'
 
 const BELL_COLORS = ['#ff6b9d', '#ff8fa3', '#ffb3c6', '#ffd180', '#9bf6ff', '#a0c4ff', '#bdb2ff', '#ffc6ff']
 
@@ -214,8 +215,10 @@ export default function SoundgardenSymphony({ paused }) {
   const [activeStrike, setActiveStrike] = useState(null)
   const [strikes, setStrikes] = useState([])
   const stepRef = useRef(0)
+  const mobile = isMobileDevice()
 
-  const strikeBell = (idx) => {
+  const strikeBell = (idx, fromUser = false) => {
+    if (fromUser) ensureAudio()
     const angle = (idx / 8) * Math.PI * 2
     const r = 3.2
     const x = Math.cos(angle) * r
@@ -223,7 +226,7 @@ export default function SoundgardenSymphony({ paused }) {
     playChime(idx, 0.24, 2.3, Math.cos(angle) * 0.65)
     setActiveStrike({ idx, tick: Date.now() + Math.random() })
     setStrikes((prev) => [
-      ...prev.slice(-14),
+      ...prev.slice(-10),
       { id: Date.now() + Math.random(), x, z, color: BELL_COLORS[idx] },
     ])
   }
@@ -235,7 +238,7 @@ export default function SoundgardenSymphony({ paused }) {
     const id = setInterval(() => {
       const note = m.seq[stepRef.current % m.seq.length]
       stepRef.current++
-      if (note !== null) strikeBell(note)
+      if (note !== null) strikeBell(note, false)
     }, m.tempoMs)
     return () => clearInterval(id)
   }, [autoPlay, melodyKey, paused])
@@ -245,7 +248,7 @@ export default function SoundgardenSymphony({ paused }) {
     const onKey = (e) => {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return
       const n = Number(e.key)
-      if (n >= 1 && n <= 8) strikeBell(n - 1)
+      if (n >= 1 && n <= 8) strikeBell(n - 1, true)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -254,25 +257,25 @@ export default function SoundgardenSymphony({ paused }) {
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%', background: '#05030b' }}>
       <Canvas
-        dpr={[1, 2]}
+        dpr={getSafeDpr()}
         gl={{ antialias: false, powerPreference: 'high-performance' }}
-        camera={{ fov: 44, near: 0.1, far: 120, position: [0, 4.6, 8.2] }}
+        camera={{ fov: mobile ? 52 : 44, near: 0.1, far: 120, position: [0, 4.6, 8.2] }}
       >
         <color attach="background" args={['#05030b']} />
         <fog attach="fog" args={['#05030b', 12, 34]} />
         <ambientLight intensity={0.6} color="#dcd0ff" />
         <pointLight position={[0, 6, 0]} intensity={20} color="#cfa8ff" />
 
-        <CrystalBellRing activeStrike={activeStrike} onStrike={strikeBell} paused={paused} />
+        <CrystalBellRing activeStrike={activeStrike} onStrike={(idx) => strikeBell(idx, true)} paused={paused} />
         <BloomingRipples strikes={strikes} />
         <AudioFountain paused={paused} />
 
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
           <planeGeometry args={[100, 100]} />
           <MeshReflectorMaterial
-            resolution={512}
-            blur={[220, 60]}
-            mixBlur={0.35}
+            resolution={getReflectorResolution()}
+            blur={mobile ? [0, 0] : [220, 60]}
+            mixBlur={mobile ? 0 : 0.35}
             mixStrength={56}
             mirror={0.94}
             color="#0b0818"
@@ -282,21 +285,40 @@ export default function SoundgardenSymphony({ paused }) {
         </mesh>
 
         <OrbitControls enableDamping dampingFactor={0.05} maxPolarAngle={Math.PI / 2 - 0.05} minDistance={4.5} maxDistance={16} target={[0, 0.8, 0]} />
-        <EffectComposer multisampling={2}>
+        <EffectComposer multisampling={0}>
           <Bloom mipmapBlur luminanceThreshold={0.75} intensity={0.72} radius={0.62} />
           <Vignette eskil={false} offset={0.28} darkness={0.58} />
         </EffectComposer>
       </Canvas>
 
       {/* Top Controls */}
-      <div style={{ position: 'absolute', top: 18, right: 18, display: 'flex', gap: 8, zIndex: 20, flexWrap: 'wrap' }}>
-        <button onClick={() => setAutoPlay((a) => !a)} className="hg-pill">
-          {autoPlay ? '⏸ Pause Melody' : '▶ Play Melody'}
+      <div
+        style={{
+          position: 'absolute',
+          top: 14,
+          right: 14,
+          display: 'flex',
+          gap: 6,
+          zIndex: 20,
+          flexWrap: 'wrap',
+          justifyContent: 'flex-end',
+          maxWidth: mobile ? '92vw' : '58vw',
+        }}
+      >
+        <button
+          onClick={() => {
+            ensureAudio()
+            setAutoPlay((a) => !a)
+          }}
+          className="hg-pill"
+        >
+          {autoPlay ? '⏸ Melody' : '▶ Melody'}
         </button>
         {Object.entries(MELODIES).map(([k, m]) => (
           <button
             key={k}
             onClick={() => {
+              ensureAudio()
               setMelodyKey(k)
               setAutoPlay(true)
               stepRef.current = 0
@@ -307,7 +329,7 @@ export default function SoundgardenSymphony({ paused }) {
               background: melodyKey === k ? 'rgba(180, 130, 255, 0.25)' : undefined,
             }}
           >
-            ♪ {m.name}
+            ♪ {mobile ? m.name.split(' ')[0] : m.name}
           </button>
         ))}
       </div>
@@ -316,28 +338,28 @@ export default function SoundgardenSymphony({ paused }) {
       <div
         style={{
           position: 'absolute',
-          bottom: 84,
+          bottom: mobile ? 76 : 84,
           left: '50%',
           transform: 'translateX(-50%)',
           display: 'flex',
-          gap: 8,
+          gap: mobile ? 6 : 8,
           zIndex: 20,
         }}
       >
         {BELL_COLORS.map((col, idx) => (
           <button
             key={idx}
-            onClick={() => strikeBell(idx)}
+            onClick={() => strikeBell(idx, true)}
             title={`Play crystal petal ${idx + 1} (Key ${idx + 1})`}
             style={{
-              width: 34,
-              height: 34,
+              width: mobile ? 30 : 34,
+              height: mobile ? 30 : 34,
               borderRadius: '50%',
               border: `1.5px solid ${col}`,
               background: activeStrike?.idx === idx ? col : 'rgba(12, 8, 22, 0.65)',
               color: activeStrike?.idx === idx ? '#12081a' : col,
               fontFamily: '"JetBrains Mono", monospace',
-              fontSize: 12,
+              fontSize: 11.5,
               fontWeight: 600,
               cursor: 'pointer',
               backdropFilter: 'blur(8px)',

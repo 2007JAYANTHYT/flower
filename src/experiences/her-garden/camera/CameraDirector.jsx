@@ -109,7 +109,13 @@ export default function CameraDirector() {
     const onUp = (e) => {
       const wasClick = s.drag && s.moved < 6
       s.drag = null
-      el.style.cursor = 'grab'
+      live.stepWalk = (delta) => {
+      if (s.intro < 0.98) return
+      leaveFocus()
+      s.pT = THREE.MathUtils.clamp(s.pT + delta, 0, 1)
+      s.lastInput = live.time
+    }
+    el.style.cursor = 'grab'
       if (!wasClick || s.intro < 0.98) return
       const h = nearestFlower(pointerToRay(e))
       if (h) {
@@ -143,6 +149,12 @@ export default function CameraDirector() {
       }
       return best
     }
+    live.stepWalk = (delta) => {
+      if (s.intro < 0.98) return
+      leaveFocus()
+      s.pT = THREE.MathUtils.clamp(s.pT + delta, 0, 1)
+      s.lastInput = live.time
+    }
     el.style.cursor = 'grab'
     el.addEventListener('wheel', onWheel, { passive: false })
     el.addEventListener('pointerdown', onDown)
@@ -159,6 +171,7 @@ export default function CameraDirector() {
       el.removeEventListener('touchstart', onTouchStart)
       el.removeEventListener('touchmove', onTouchMove)
       window.removeEventListener('keydown', onKey)
+      delete live.stepWalk
     }
   }, [camera, gl])
 

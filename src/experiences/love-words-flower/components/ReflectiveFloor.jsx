@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import * as THREE from 'three'
 import { MeshReflectorMaterial } from '@react-three/drei'
+import { getReflectorResolution, isMobileDevice } from '../../../utils/device'
 
 // soft noise used to ripple the reflection very slightly, like polished lacquer
 function useNoiseTexture() {
@@ -39,21 +40,22 @@ function useShadowTexture() {
 export default function ReflectiveFloor() {
   const noise = useNoiseTexture()
   const shadow = useShadowTexture()
+  const mobile = isMobileDevice()
   return (
     <group>
       <mesh rotation-x={-Math.PI / 2} position-y={0}>
         <planeGeometry args={[400, 400]} />
         <MeshReflectorMaterial
-          resolution={1024}
-          blur={[160, 40]}
-          mixBlur={0.25}
+          resolution={getReflectorResolution()}
+          blur={mobile ? [0, 0] : [160, 40]}
+          mixBlur={mobile ? 0 : 0.25}
           mixStrength={62}
           mixContrast={1.05}
           mirror={0.97}
-          depthScale={0.35}
+          depthScale={mobile ? 0 : 0.35}
           minDepthThreshold={0.35}
           maxDepthThreshold={1.6}
-          distortion={0.06}
+          distortion={mobile ? 0 : 0.06}
           distortionMap={noise}
           color="#1a1418"
           metalness={0}

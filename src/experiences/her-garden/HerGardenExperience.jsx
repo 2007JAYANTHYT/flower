@@ -3,13 +3,15 @@ import { Canvas } from '@react-three/fiber'
 import * as THREE from 'three'
 import World from './World'
 import { ReelOverlay } from './night/Reel'
-import { useValley } from './store'
+import { live, useValley } from './store'
 import { setAmbience, stopAmbience } from './audio/ambience'
+import { getSafeDpr, isMobileDevice } from '../../utils/device'
 
 export default function HerGardenExperience({ playId, paused, recipientName }) {
   const [mode, setMode] = useState('reel') // 'reel' | 'explore'
   const isReel = mode === 'reel'
   const { started, scrolled, focus, sound, set } = useValley()
+  const mobile = isMobileDevice()
 
   useEffect(() => {
     useValley.setState({ started: false, scrolled: 0, focus: null })
@@ -30,8 +32,8 @@ export default function HerGardenExperience({ playId, paused, recipientName }) {
       <Canvas
         key={`${mode}-${playId}`}
         frameloop={isReel ? 'never' : 'always'}
-        shadows
-        dpr={[1, 1.75]}
+        shadows={!mobile}
+        dpr={getSafeDpr()}
         gl={{
           preserveDrawingBuffer: isReel,
           antialias: false,
@@ -39,11 +41,11 @@ export default function HerGardenExperience({ playId, paused, recipientName }) {
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.05,
         }}
-        camera={{ fov: 55, near: 0.05, far: 2000, position: [26, 46, 118] }}
+        camera={{ fov: mobile ? 60 : 55, near: 0.05, far: 2000, position: [26, 46, 118] }}
       >
         <Suspense fallback={null}>
           <World
-            quality="medium"
+            quality={mobile ? 'mobile' : 'medium'}
             isReel={isReel}
             paused={paused}
             playId={playId}
@@ -58,11 +60,14 @@ export default function HerGardenExperience({ playId, paused, recipientName }) {
       <div
         style={{
           position: 'absolute',
-          top: 18,
-          right: 18,
+          top: 14,
+          right: 14,
           display: 'flex',
           gap: 8,
           zIndex: 20,
+          flexWrap: 'wrap',
+          justifyContent: 'flex-end',
+          maxWidth: '68vw',
         }}
       >
         <button
@@ -70,10 +75,10 @@ export default function HerGardenExperience({ playId, paused, recipientName }) {
           className="hg-pill"
           title="Switch between the 20s Nightfall Story and Free Walk mode"
         >
-          {isReel ? '✦ Switch to Free Walk' : '✦ Watch Nightfall Story'}
+          {isReel ? '✦ Free Walk' : '✦ Nightfall Story'}
         </button>
         <button onClick={toggleAmbience} className="hg-pill" aria-pressed={sound}>
-          {sound ? '🔊 Birdsong On' : '🔇 Birdsong Off'}
+          {sound ? '🔊 Birdsong' : '🔇 Birdsong'}
         </button>
       </div>
 
@@ -83,7 +88,7 @@ export default function HerGardenExperience({ playId, paused, recipientName }) {
             style={{
               position: 'absolute',
               left: '50%',
-              bottom: 92,
+              bottom: 126,
               transform: 'translateX(-50%)',
               color: 'rgba(255,255,255,0.86)',
               fontSize: 12,
@@ -92,17 +97,38 @@ export default function HerGardenExperience({ playId, paused, recipientName }) {
               opacity: started && scrolled < 0.02 && !focus ? 1 : 0,
               transition: 'opacity 0.8s ease',
               pointerEvents: 'none',
+              whiteSpace: 'nowrap',
             }}
           >
-            Scroll to wander · drag to look · click any flower
+            Drag to look · tap a flower · walk below
+          </div>
+          {/* Touch-friendly Walk Path Controls */}
+          <div
+            style={{
+              position: 'absolute',
+              bottom: 78,
+              left: '50%',
+              transform: 'translateX(-50%)',
+              display: 'flex',
+              gap: 10,
+              zIndex: 20,
+            }}
+          >
+            <button onClick={() => live.stepWalk?.(-0.04)} className="hg-pill">
+              ‹ Walk Back
+            </button>
+            <button onClick={() => live.stepWalk?.(0.05)} className="hg-pill">
+              Walk Forward ›
+            </button>
           </div>
           {focus && (
             <div
               style={{
                 position: 'absolute',
-                left: 24,
-                bottom: 98,
-                background: 'rgba(12, 16, 22, 0.58)',
+                left: 16,
+                right: mobile ? 16 : 'auto',
+                bottom: 126,
+                background: 'rgba(12, 16, 22, 0.72)',
                 border: '1px solid rgba(255,255,255,0.22)',
                 backdropFilter: 'blur(12px)',
                 borderRadius: 16,
@@ -111,9 +137,10 @@ export default function HerGardenExperience({ playId, paused, recipientName }) {
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 4,
+                zIndex: 22,
               }}
             >
-              <strong style={{ fontFamily: '"Cormorant Garamond", serif', fontSize: 28, fontStyle: 'italic' }}>
+              <strong style={{ fontFamily: '"Cormorant Garamond", serif', fontSize: 26, fontStyle: 'italic' }}>
                 {focus.name}
               </strong>
               <em style={{ fontSize: 13, color: 'rgba(255,255,255,0.75)', marginBottom: 8 }}>{focus.latin}</em>
