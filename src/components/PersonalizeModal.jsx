@@ -1,12 +1,20 @@
 import { useState } from 'react'
 import { useGiftStore } from '../store/giftStore'
 
+const PROPOSAL_PRESETS = [
+  'Will you marry me?',
+  'Will you be mine forever?',
+  'Will you be my Valentine?',
+  'Grow old with me?',
+]
+
 export default function PersonalizeModal() {
   const {
     personalizeOpen,
     recipientName,
     senderName,
     loveNote,
+    proposalQuestion,
     petalMessages,
     set,
     updatePetalMessage,
@@ -79,6 +87,36 @@ export default function PersonalizeModal() {
             onChange={(e) => set({ loveNote: e.target.value })}
             maxLength={260}
           />
+        </div>
+
+        <div className="modal-field">
+          <label>Proposal Question (Worlds 13–15)</label>
+          <input
+            value={proposalQuestion}
+            onChange={(e) => set({ proposalQuestion: e.target.value })}
+            placeholder="Will you marry me?"
+            maxLength={80}
+          />
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
+            {PROPOSAL_PRESETS.map((p) => (
+              <button
+                key={p}
+                type="button"
+                onClick={() => set({ proposalQuestion: p })}
+                style={{
+                  padding: '4px 10px',
+                  borderRadius: 999,
+                  border: '1px solid rgba(255, 190, 215, 0.28)',
+                  background: proposalQuestion === p ? 'rgba(255, 95, 150, 0.28)' : 'rgba(255,255,255,0.05)',
+                  color: '#ffe8f0',
+                  fontSize: 11.5,
+                  cursor: 'pointer',
+                }}
+              >
+                {p}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div style={{ marginBottom: 16 }}>

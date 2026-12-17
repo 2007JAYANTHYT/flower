@@ -1,12 +1,13 @@
 import { useGiftStore } from '../store/giftStore'
-import { ensureAudio, playSparkleBurst, setAmbientMusic } from '../audio/soundscape'
+import { ensureAudio, MUSIC_TRACKS, playSparkleBurst, setAmbientMusic } from '../audio/soundscape'
 
 export default function GiftIntro() {
-  const { recipientName, senderName, loveNote, set } = useGiftStore()
+  const { recipientName, senderName, loveNote, musicTrack, setMusicTrack, set } = useGiftStore()
 
   const beginJourney = (withAudio) => {
     if (withAudio) {
       ensureAudio()
+      setMusicTrack(musicTrack)
       setAmbientMusic(true)
       playSparkleBurst()
       set((s) => ({ soundOn: true, showIntro: false, playId: s.playId + 1 }))
@@ -33,6 +34,31 @@ export default function GiftIntro() {
           ) : null}
         </p>
 
+        {/* Track selector */}
+        <div style={{ marginBottom: 20 }}>
+          <div style={{ fontSize: 11, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'rgba(255,205,225,0.68)', marginBottom: 8 }}>
+            Soundtrack
+          </div>
+          <div style={{ display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap' }}>
+            {MUSIC_TRACKS.map((t) => (
+              <button
+                key={t.id}
+                onClick={() => setMusicTrack(t.id)}
+                className="hg-pill"
+                style={{
+                  minHeight: 30,
+                  padding: '0 11px',
+                  fontSize: 11.5,
+                  borderColor: musicTrack === t.id ? '#ff9ec0' : undefined,
+                  background: musicTrack === t.id ? 'rgba(255, 95, 150, 0.25)' : undefined,
+                }}
+              >
+                ♫ {t.title}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="intro-actions">
           <button className="intro-btn-primary" onClick={() => beginJourney(true)}>
             ✦ Open Your First Surprise (with Music)
@@ -54,12 +80,12 @@ export default function GiftIntro() {
               cursor: 'pointer',
             }}
           >
-            ✎ Personalize recipient name &amp; secret notes
+            ✎ Personalize names, proposal &amp; secret notes
           </button>
         </div>
 
         <div className="intro-credit">
-          12 interactive WebGL worlds for mobile &amp; desktop: 5 Creative Code Reels by Arpita Tech AI (01–05) + 7 interactive surprises (06–12).
+          15 interactive WebGL worlds for Android &amp; desktop: 5 Creative Code Reels (01–05), 7 Interactive Surprises (06–12) &amp; 3 Proposal Reveals (13–15).
         </div>
       </div>
     </div>

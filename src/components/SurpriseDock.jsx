@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { EXPERIENCES, useGiftStore } from '../store/giftStore'
-import { ensureAudio, setAmbientMusic } from '../audio/soundscape'
+import { ensureAudio, MUSIC_TRACKS, setAmbientMusic } from '../audio/soundscape'
 
 export default function SurpriseDock() {
   const {
@@ -12,6 +12,8 @@ export default function SurpriseDock() {
     paused,
     togglePause,
     soundOn,
+    musicTrack,
+    setMusicTrack,
     uiHidden,
     set,
   } = useGiftStore()
@@ -28,8 +30,24 @@ export default function SurpriseDock() {
   const toggleSound = () => {
     const next = !soundOn
     ensureAudio()
+    setMusicTrack(musicTrack)
     setAmbientMusic(next)
     set({ soundOn: next })
+  }
+
+  const pickTrack = (id) => {
+    ensureAudio()
+    setMusicTrack(id)
+    if (!soundOn) {
+      setAmbientMusic(true)
+      set({ soundOn: true })
+    }
+  }
+
+  const cycleTrack = () => {
+    const idx = MUSIC_TRACKS.findIndex((t) => t.id === musicTrack)
+    const next = MUSIC_TRACKS[(idx + 1) % MUSIC_TRACKS.length]
+    pickTrack(next.id)
   }
 
   const toggleFullscreen = () => {
@@ -49,31 +67,34 @@ export default function SurpriseDock() {
     )
   }
 
+  const groupBadge =
+    active.group === 'original' ? 'Coded Reel' : active.group === 'proposal' ? 'Proposal Surprise' : 'Interactive Surprise'
+
   return (
     <>
-      {/* Top-left scene label (desktop & mobile friendly) */}
+      {/* Top-left scene label */}
       <div className="surprise-header">
         <div className="surprise-badge">
           <span className="surprise-badge-dot" style={{ background: active.accent, boxShadow: `0 0 10px ${active.accent}` }} />
           <span>
-            {active.num} / 12 · {active.group === 'original' ? 'Coded Reel' : 'Surprise'}
+            {active.num} / {EXPERIENCES.length} · {groupBadge}
           </span>
         </div>
         <div className="surprise-title">{active.title}</div>
         <div className="surprise-hint">{active.hint}</div>
       </div>
 
-      {/* Expandable All-12 Surprise Picker Sheet */}
+      {/* Expandable All-15 Surprise + Music Drawer */}
       {drawerOpen && (
         <div className="drawer-backdrop" onClick={() => setDrawerOpen(false)}>
           <div className="drawer-sheet" onClick={(e) => e.stopPropagation()}>
             <div className="drawer-top">
               <div>
                 <div style={{ fontSize: 11, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#ff9ec0' }}>
-                  Explore All 12 Worlds
+                  Explore All {EXPERIENCES.length} Worlds
                 </div>
                 <div style={{ fontFamily: '"Cormorant Garamond", serif', fontSize: 26, fontWeight: 600 }}>
-                  Choose a Surprise
+                  Surprises, Proposals &amp; Soundtrack
                 </div>
               </div>
               <button className="hg-mini-btn" onClick={() => setDrawerOpen(false)} aria-label="Close">
@@ -81,9 +102,38 @@ export default function SurpriseDock() {
               </button>
             </div>
 
-            <div className="drawer-section-label">Original Creative Code Reels (01–05)</div>
+            {/* Soundtrack Picker */}
+            <div style={{ marginBottom: 14, paddingBottom: 12, borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
+              <div className="drawer-section-label">Romantic Soundtrack</div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {MUSIC_TRACKS.map((t) => {
+                  const selected = musicTrack === t.id && soundOn
+                  return (
+                    <button
+                      key={t.id}
+                      onClick={() => pickTrack(t.id)}
+                      className="hg-pill"
+                      style={{
+                        minHeight: 32,
+                        borderColor: selected ? '#ff9ec0' : undefined,
+                        background: selected ? 'rgba(255, 95, 150, 0.28)' : undefined,
+                      }}
+                    >
+                      ♫ {t.title}
+                    </button>
+                  )
+                })}
+                {soundOn && (
+                  <button onClick={toggleSound} className="hg-pill" style={{ minHeight: 32 }}>
+                    🔇 Mute
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="drawer-section-label">Proposal Surprises (13–15)</div>
             <div className="drawer-grid">
-              {EXPERIENCES.filter((e) => e.group === 'original').map((exp) => (
+              {EXPERIENCES.filter((e) => e.group === 'proposal').map((exp) => (
                 <button
                   key={exp.id}
                   onClick={() => selectWorld(exp.id)}
@@ -118,11 +168,31 @@ export default function SurpriseDock() {
                 </button>
               ))}
             </div>
+
+            <div className="drawer-section-label" style={{ marginTop: 14 }}>
+              Original Creative Code Reels (01–05)
+            </div>
+            <div className="drawer-grid">
+              {EXPERIENCES.filter((e) => e.group === 'original').map((exp) => (
+                <button
+                  key={exp.id}
+                  onClick={() => selectWorld(exp.id)}
+                  className={`drawer-item ${exp.id === activeId ? 'active' : ''}`}
+                  style={exp.id === activeId ? { borderColor: exp.accent } : undefined}
+                >
+                  <span className="drawer-num" style={{ color: exp.accent }}>{exp.num}</span>
+                  <div>
+                    <div className="drawer-item-title">{exp.title}</div>
+                    <div className="drawer-item-sub">{exp.subtitle}</div>
+                  </div>
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       )}
 
-      {/* Bottom Floating Dock (Desktop 12-node strip + Mobile 1-thumb pill) */}
+      {/* Bottom Floating Dock */}
       <div className="dock-wrap" role="navigation" aria-label="Surprises dock">
         <button
           className="dock-icon-btn"
@@ -139,10 +209,10 @@ export default function SurpriseDock() {
         <div className="dock-nodes">
           {EXPERIENCES.map((exp, idx) => {
             const isActive = exp.id === activeId
-            const showGroupDivider = idx === 5
+            const showGroupDivider = idx === 5 || idx === 12
             return (
               <span key={exp.id} style={{ display: 'inline-flex', alignItems: 'center' }}>
-                {showGroupDivider && <span className="dock-divider" title="Interactive Surprises" />}
+                {showGroupDivider && <span className="dock-divider" />}
                 <button
                   onClick={() => selectWorld(exp.id)}
                   className={`dock-node ${isActive ? 'active' : ''}`}
@@ -161,7 +231,7 @@ export default function SurpriseDock() {
           })}
         </div>
 
-        {/* Mobile compact switcher button (tap to open 12-world grid) */}
+        {/* Mobile compact switcher button */}
         <button
           className="dock-mobile-picker"
           onClick={() => setDrawerOpen((v) => !v)}
@@ -185,7 +255,7 @@ export default function SurpriseDock() {
 
         <span className="dock-divider" />
 
-        <button className="dock-icon-btn" onClick={() => setDrawerOpen((v) => !v)} title="Browse all 12 surprises">
+        <button className="dock-icon-btn" onClick={() => setDrawerOpen((v) => !v)} title="Browse all 15 worlds & music">
           ⊞
         </button>
         <button className="dock-icon-btn" onClick={togglePause} title={paused ? 'Resume' : 'Pause'}>
@@ -197,10 +267,20 @@ export default function SurpriseDock() {
         <button
           className={`dock-icon-btn ${soundOn ? 'on' : ''}`}
           onClick={toggleSound}
-          title={soundOn ? 'Mute Ambient Music' : 'Play Ambient Music'}
+          title={soundOn ? 'Mute Music' : 'Play Music'}
         >
           {soundOn ? '♫' : '♪'}
         </button>
+        {soundOn && (
+          <button
+            className="dock-icon-btn desktop-only"
+            onClick={cycleTrack}
+            title="Switch Music Track"
+            style={{ fontSize: 11 }}
+          >
+            ⏭
+          </button>
+        )}
         <button
           className="dock-icon-btn"
           onClick={() => set({ personalizeOpen: true })}

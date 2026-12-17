@@ -19,6 +19,9 @@ import SoundgardenSymphony from './experiences/surprises/SoundgardenSymphony'
 import InfinityFireworks from './experiences/surprises/InfinityFireworks'
 import TouchBloomMeadow from './experiences/surprises/TouchBloomMeadow'
 import GalaxyHeartOracle from './experiences/surprises/GalaxyHeartOracle'
+import VelvetRingProposal from './experiences/surprises/VelvetRingProposal'
+import SkywritingProposal from './experiences/surprises/SkywritingProposal'
+import MemoryProposalPath from './experiences/surprises/MemoryProposalPath'
 
 export default function App() {
   const {
@@ -27,6 +30,7 @@ export default function App() {
     recipientName,
     senderName,
     loveNote,
+    proposalQuestion,
     petalMessages,
     paused,
     playId,
@@ -104,6 +108,36 @@ export default function App() {
         return <TouchBloomMeadow paused={effectivePaused} recipientName={recipientName} />
       case 'galaxy-heart-oracle':
         return <GalaxyHeartOracle paused={effectivePaused} recipientName={recipientName} senderName={senderName} />
+      case 'velvet-ring-proposal':
+        return (
+          <VelvetRingProposal
+            playId={playId}
+            paused={effectivePaused}
+            recipientName={recipientName}
+            senderName={senderName}
+            proposalQuestion={proposalQuestion}
+          />
+        )
+      case 'skywriting-proposal':
+        return (
+          <SkywritingProposal
+            playId={playId}
+            paused={effectivePaused}
+            recipientName={recipientName}
+            senderName={senderName}
+            proposalQuestion={proposalQuestion}
+          />
+        )
+      case 'memory-proposal-path':
+        return (
+          <MemoryProposalPath
+            playId={playId}
+            paused={effectivePaused}
+            recipientName={recipientName}
+            senderName={senderName}
+            proposalQuestion={proposalQuestion}
+          />
+        )
       default:
         return null
     }

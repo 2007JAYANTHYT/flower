@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { setMusicTrack as applyAudioTrack } from '../audio/soundscape'
 
 export const EXPERIENCES = [
   // Original 5 Reels from Argupta99/creative-code-reels
@@ -112,6 +113,35 @@ export const EXPERIENCES = [
     hint: 'Drag to orbit the galaxy · tap the Crystal Heart to draw a promise',
     accent: '#9bd8ff',
   },
+
+  // 3 Distinct Proposal Surprises (13-15)
+  {
+    id: 'velvet-ring-proposal',
+    group: 'proposal',
+    num: '13',
+    title: 'Velvet Ring Box Proposal',
+    subtitle: 'Luxurious 3D crimson velvet box opening to reveal a sparkling diamond solitaire ring',
+    hint: 'Tap the velvet box to open · respond to the proposal question',
+    accent: '#ffd49b',
+  },
+  {
+    id: 'skywriting-proposal',
+    group: 'proposal',
+    num: '14',
+    title: 'Skywriting Star Proposal',
+    subtitle: 'Thousands of glowing stars & fireflies spell your proposal across a moonlit ocean',
+    hint: 'Tap Gather / Scatter · say Yes under the stars',
+    accent: '#ff8ec7',
+  },
+  {
+    id: 'memory-proposal-path',
+    group: 'proposal',
+    num: '15',
+    title: 'Memory Path → Forever',
+    subtitle: 'Walk a luminous 3D path of floating rose orbs rising toward a twin-heart archway',
+    hint: 'Tap Next Step Together to climb to the proposal summit',
+    accent: '#ffb5d8',
+  },
 ]
 
 export const DEFAULT_PETAL_MESSAGES = [
@@ -131,7 +161,7 @@ export const DEFAULT_PETAL_MESSAGES = [
 
 function readInitialFromUrl() {
   if (typeof window === 'undefined') {
-    return { to: '', from: '', note: '', startId: EXPERIENCES[0].id, hasStartParam: false }
+    return { to: '', from: '', note: '', proposal: 'Will you marry me?', startId: EXPERIENCES[0].id, hasStartParam: false }
   }
   const q = new URLSearchParams(window.location.search)
   const s = q.get('s')
@@ -140,6 +170,7 @@ function readInitialFromUrl() {
     to: (q.get('to') || '').slice(0, 32),
     from: (q.get('from') || '').slice(0, 32),
     note: (q.get('note') || '').slice(0, 260),
+    proposal: (q.get('proposal') || 'Will you marry me?').slice(0, 80),
     startId: valid ? s : EXPERIENCES[0].id,
     hasStartParam: valid || q.has('skipIntro'),
   }
@@ -155,8 +186,10 @@ export const useGiftStore = create((set, get) => ({
   loveNote:
     init.note ||
     'I wanted to give you flowers that never wilt — written in shaders, starlight, and a hundred languages of love.',
+  proposalQuestion: init.proposal,
   petalMessages: DEFAULT_PETAL_MESSAGES,
   soundOn: false,
+  musicTrack: 'nocturne',
   paused: false,
   playId: 0,
   uiHidden: false,
@@ -164,6 +197,10 @@ export const useGiftStore = create((set, get) => ({
   infoOpen: false,
 
   setActiveId: (id) => set({ activeId: id, paused: false, showIntro: false }),
+  setMusicTrack: (trackId) => {
+    applyAudioTrack(trackId)
+    set({ musicTrack: trackId })
+  },
   nextExperience: () => {
     const idx = EXPERIENCES.findIndex((e) => e.id === get().activeId)
     const next = EXPERIENCES[(idx + 1) % EXPERIENCES.length]
@@ -184,11 +221,14 @@ export const useGiftStore = create((set, get) => ({
       return { petalMessages: next }
     }),
   buildShareUrl: () => {
-    const { recipientName, senderName, loveNote, activeId } = get()
+    const { recipientName, senderName, loveNote, proposalQuestion, activeId } = get()
     const url = new URL(window.location.href.split('?')[0])
     if (recipientName.trim()) url.searchParams.set('to', recipientName.trim())
     if (senderName.trim()) url.searchParams.set('from', senderName.trim())
     if (loveNote.trim()) url.searchParams.set('note', loveNote.trim())
+    if (proposalQuestion.trim() && proposalQuestion.trim() !== 'Will you marry me?') {
+      url.searchParams.set('proposal', proposalQuestion.trim())
+    }
     url.searchParams.set('s', activeId)
     return url.toString()
   },

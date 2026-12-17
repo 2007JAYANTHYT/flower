@@ -1,8 +1,8 @@
-# Flower Love U — 12 Interactive Coded Surprises (Android Web & Desktop)
+# Flower Love U — 15 Interactive Coded Surprises (Android Web & Desktop)
 
-A mobile-ready & desktop WebGL / React Three Fiber / GLSL generative art gift featuring **all 5 interactive reels** from [`Argupta99/creative-code-reels`](https://github.com/Argupta99/creative-code-reels) plus **7 brand-new interactive surprises**, personalizable love notes, procedural Web Audio music, and shareable gift links.
+A mobile-ready & desktop WebGL / React Three Fiber / GLSL generative art gift featuring **all 5 interactive reels** from [`Argupta99/creative-code-reels`](https://github.com/Argupta99/creative-code-reels), **7 interactive surprises**, **3 proposal reveals**, a 3-track procedural music engine with concert-hall reverb, and shareable gift links.
 
-## Included Worlds (01–12)
+## Included Worlds (01–15)
 
 ### Creative Code Reels (01–05)
 1. **The Language of Love** — 23,000 "I love you" sentences in 117 languages & native scripts assembling into a blooming peony-rose above a reflective mirror floor.
@@ -19,6 +19,11 @@ A mobile-ready & desktop WebGL / React Three Fiber / GLSL generative art gift fe
 10. **Infinity & Skyworks Finale** — 26,000-particle Möbius infinity ribbon cradling a beating heart, paired with tap-to-launch 3D peony, heart, willow, and sakura fireworks.
 11. **Touch-to-Bloom Garden** — Tap or drag your finger across the mirror pond to sprout glowing 3D flowers with pentatonic chimes, or launch a Bouquet Shower.
 12. **Galaxy Heart Oracle** — Swirling rose-gold spiral galaxy cradling a tappable Crystal Heart that bursts stardust and reveals personalized starlight promises.
+
+### Proposal Surprises (13–15)
+13. **Velvet Ring Box Proposal** — Open the 3D crimson velvet box to reveal a sparkling diamond solitaire ring and interactive proposal card.
+14. **Skywriting Star Proposal** — Thousands of stars & fireflies gather across a moonlit ocean mirror to write your proposal in the sky.
+15. **Memory Path → Forever** — Climb a 3D pathway of floating rose orbs to a twin-heart archway proposal summit.
 
 ## Run Locally
 
