@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { isMobileDevice } from '../utils/device'
 
 export const YT_BGM_VIDEO_ID = 'BYUQL3Xz2To'
-export const YT_BGM_TITLE = 'Premikula Roju · Love BGM'
+export const YT_BGM_TITLE = 'Premikula Roju · Loop'
 
 let ytApiPromise = null
 function loadYouTubeApi() {
@@ -114,7 +114,7 @@ export default function YouTubeBgmPlayer({ soundOn, musicTrack, showIntro, uiHid
               else if (e.data === 2) setStatus('paused')
               else if (e.data === 0) {
                 try {
-                  e.target.seekTo(0)
+                  e.target.seekTo(0, true)
                   e.target.playVideo()
                 } catch {
                   // ignore
@@ -131,8 +131,31 @@ export default function YouTubeBgmPlayer({ soundOn, musicTrack, showIntro, uiHid
         if (!dead) setStatus('error')
       })
 
+    // Seamless continuous loop guard before YouTube end-screen appears
+    const loopGuard = setInterval(() => {
+      const p = ytController.player
+      if (!p || !ytController.ready || !ytController.pendingPlay) return
+      try {
+        const state = p.getPlayerState?.()
+        if (state === 0) {
+          p.seekTo(0, true)
+          p.playVideo()
+        } else if (state === 1) {
+          const dur = p.getDuration?.() || 0
+          const cur = p.getCurrentTime?.() || 0
+          if (dur > 2 && cur >= dur - 0.35) {
+            p.seekTo(0, true)
+            p.playVideo()
+          }
+        }
+      } catch {
+        // ignore
+      }
+    }, 300)
+
     return () => {
       dead = true
+      clearInterval(loopGuard)
       ytController.ready = false
       ytController.player = null
       try {
