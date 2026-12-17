@@ -40,7 +40,7 @@ export default function LoveWordsFlowerExperience({ playId, paused, recipientNam
   }, [data])
 
   const quoteText = recipientName?.trim()
-    ? `For ${recipientName.trim()} — My Maa, Nanna, Pandi\nLove has no language,\nyet every language knows how to express it.`
+    ? `For ${recipientName.trim()} —\nLove has no language,\nyet every language knows how to express it.`
     : 'Love has no language,\nyet every language knows how to express it.'
 
   return (

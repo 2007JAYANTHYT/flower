@@ -7,9 +7,9 @@ import { getSafeDpr, isMobileDevice } from '../../utils/device'
 
 const MILESTONES = [
   { label: 'Step 1 · Prasanna', text: 'The moment everything quietly changed when our paths crossed.' },
-  { label: 'Step 2 · My Maa', text: 'Every conversation that turned minutes into hours without us noticing.' },
-  { label: 'Step 3 · My Nanna', text: 'Every small kindness, hand held, and quiet storm weathered together.' },
-  { label: 'Step 4 · My Pandi', text: 'Looking at everything we have built — and knowing I want every tomorrow with you.' },
+  { label: 'Step 2 · Maa', text: 'Every conversation that turned minutes into hours without us noticing.' },
+  { label: 'Step 3 · Nanna', text: 'Every small kindness, hand held, and quiet storm weathered together.' },
+  { label: 'Step 4 · My Cute Pandi Pilla', text: 'Looking at everything we have built — and knowing I want every tomorrow with you.' },
   { label: 'Summit · Forever', text: 'Will you walk every step ahead with me?' },
 ]
 

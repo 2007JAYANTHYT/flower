@@ -19,7 +19,7 @@ export default function GiftIntro() {
   return (
     <div className="intro-overlay">
       <div className="intro-card">
-        <div className="intro-eyebrow">For Prasanna · My Maa, Nanna, Pandi</div>
+        <div className="intro-eyebrow">For Prasanna</div>
         <h1 className="intro-title">
           Flowers that <em>never wilt</em>
         </h1>
@@ -60,7 +60,7 @@ export default function GiftIntro() {
         </div>
 
         <div className="intro-credit">
-          15 interactive worlds coded exclusively for my Maa · Nanna · Pandi
+          15 interactive worlds coded exclusively for Nanna
         </div>
       </div>
     </div>

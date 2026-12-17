@@ -151,7 +151,7 @@ export function ReelOverlay({ recipientName }) {
       <div id="r-shade" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 420, background: 'linear-gradient(rgba(45,18,4,.42), rgba(45,18,4,.18) 55%, transparent)', opacity: 0 }} />
       <div id="r-title" style={{ position: 'absolute', top: '18%', left: 20, right: 20, textShadow: sh, opacity: 0 }}>
         <div style={{ font: '600 13px Manrope', letterSpacing: 5, opacity: 0.9, marginBottom: 10 }}>
-          FOR PRASANNA · MAA · NANNA · PANDI
+          FOR MAA
         </div>
         <div style={{ font: '600 clamp(30px, 7.5vw, 48px)/1.04 "Cormorant Garamond"' }}>she loves flowers…</div>
         <div style={{ font: 'italic 500 clamp(20px, 5vw, 30px)/1.18 "Cormorant Garamond"', marginTop: 10 }}>

@@ -9,10 +9,10 @@ import { getReflectorResolution, getSafeDpr, isMobileDevice } from '../../utils/
 const SHAPES = ['rose', 'heart', 'crown']
 const DEFAULT_WISHES = [
   'May every quiet night glow warm for you, Prasanna',
-  'Always wishing my Maa endless skies & gentle light',
-  'For my Nanna — you are my favorite star in every constellation',
-  'For my Pandi — here is to a thousand more dreams together',
-  'Never stop blooming, my Prasanna',
+  'Always wishing you endless skies & gentle light, Maa',
+  'For Nanna — you are my favorite star in every constellation',
+  'For my cute Pandi Pilla — here is to a thousand more dreams together',
+  'Never stop blooming, Prasanna',
 ]
 
 function sampleConstellation(shape, count = 260) {

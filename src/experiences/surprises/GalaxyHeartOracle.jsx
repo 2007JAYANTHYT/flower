@@ -8,13 +8,13 @@ import { getSafeDpr, isMobileDevice } from '../../utils/device'
 
 const FORTUNES = [
   'Across every galaxy and every lifetime, my heart always finds you, Prasanna.',
-  'My Maa, you are the calmest miracle in my entire universe.',
+  'Maa, you are the calmest miracle in my entire universe.',
   'Even the stars pause to admire the light you carry, Nanna.',
-  'No matter how far the sky stretches, my Pandi, you are always my home.',
+  'No matter how far the sky stretches, my cute Pandi Pilla, you are always my home.',
   'Every moment with you turns ordinary time into stardust, Prasanna.',
   'My favorite future is every tomorrow that begins beside you, Maa.',
   'You make the quietest seconds feel unforgettable, Nanna.',
-  'May your heart always feel as deeply loved as you are right now, Pandi.',
+  'May your heart always feel as deeply loved as you are right now, my cute Pandi Pilla.',
 ]
 
 function SpiralGalaxy({ pulseRef, paused, mobile }) {

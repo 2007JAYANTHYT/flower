@@ -32,8 +32,8 @@ npm install
 npm run dev
 ```
 
-## Dedicated For Prasanna (Maa · Nanna · Pandi)
-All 15 interactive WebGL worlds, skywriting fireflies, wish lanterns, secret lotus petals, oracle promises, and proposal reveals are crafted exclusively for **Prasanna** (**Maa · Nanna · Pandi**), with 3 selectable Telugu love BGMs (*Prasanna · Flute Love BGM*, *Maa · Guitar & Violin BGM*, and *Pandi · Midnight Flute Lullaby*).
+## Dedicated For Prasanna
+All 15 interactive WebGL worlds, skywriting fireflies, wish lanterns, secret lotus petals, oracle promises, and proposal reveals are crafted exclusively for Prasanna (using one affectionate name each time: *Prasanna*, *Maa*, *Nanna*, or *my cute Pandi Pilla*), with 3 selectable Telugu love BGMs (*Prasanna · Flute Love BGM*, *Maa · Guitar & Violin BGM*, and *Pandi Pilla · Midnight Lullaby*).
 
 ## Credits
 - Experiences 01–05 adapted from **Arpita Tech AI** ([`Argupta99/creative-code-reels`](https://github.com/Argupta99/creative-code-reels)). Fonts retain their respective SIL Open Font Licenses.

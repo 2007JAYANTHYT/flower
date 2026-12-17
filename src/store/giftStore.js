@@ -3,25 +3,24 @@ import { setMusicTrack as applyAudioTrack } from '../audio/soundscape'
 
 export const RECIPIENT = {
   name: 'Prasanna',
-  nicknames: 'Maa · Nanna · Pandi',
   loveNote:
-    'I wanted to give you flowers that never wilt, Prasanna — written in shaders, starlight, and a hundred languages of love, for my Maa, my Nanna, my Pandi.',
+    'I wanted to give you flowers that never wilt, Maa — written in shaders, starlight, and a hundred languages of love.',
   proposalQuestion: 'Will you marry me?',
 }
 
 export const PETAL_MESSAGES = [
   'Prasanna, the quiet way you make ordinary days feel like poetry.',
-  'My Maa, how your laugh rearranges the gravity of an entire room.',
-  'My Nanna, every small kindness you give without anyone watching.',
-  'My Pandi, the warmth in your eyes when you talk about things you love.',
+  'Maa, how your laugh rearranges the gravity of an entire room.',
+  'Nanna, every small kindness you give without anyone watching.',
+  'My cute Pandi Pilla, the warmth in your eyes when you talk about things you love.',
   'That even in silence, being beside you feels like home.',
   'Your courage and grace to keep blooming through every season.',
   'The way time softens and slows down whenever you smile, Maa.',
   'Every adventure — big or tiny — that still waits for us, Nanna.',
-  'How you notice beauty in places everyone else walks past, Pandi.',
+  'How you notice beauty in places everyone else walks past, my cute Pandi Pilla.',
   'Out of 117 languages, none quite holds how deeply I love you, Prasanna.',
   'Every memory we have made, and every tomorrow yet unwritten.',
-  'Simply you — my Prasanna, my Maa, my Nanna, my Pandi, always.',
+  'Simply you — always my cute Pandi Pilla.',
 ]
 
 export const EXPERIENCES = [

@@ -146,7 +146,7 @@ export const MUSIC_TRACKS = [
   },
   {
     id: 'pandi',
-    title: 'Pandi · Midnight Flute Lullaby',
+    title: 'Pandi Pilla · Midnight Lullaby',
     subtitle: 'Slow dreamy flute & warm tanpura drone',
     leadInstrument: 'flute',
     stepSec: 0.48,

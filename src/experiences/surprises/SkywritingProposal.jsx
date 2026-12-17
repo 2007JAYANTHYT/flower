@@ -269,7 +269,7 @@ export default function SkywritingProposal({ playId, paused, recipientName, prop
           </button>
         ) : (
           <span className="hg-pill" style={{ borderColor: '#ffd49b', background: 'rgba(255,150,185,0.28)' }}>
-            💍 Forever begins tonight, my Maa · Nanna · Pandi!
+            💍 Forever begins tonight, Nanna!
           </span>
         )}
       </div>

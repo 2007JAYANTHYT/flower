@@ -296,7 +296,7 @@ export default function InfinityFireworks({ paused, recipientName }) {
             textShadow: '0 2px 14px rgba(255, 80, 130, 0.45)',
           }}
         >
-          Forever &amp; always, for my Prasanna · Maa · Nanna · Pandi
+          Forever &amp; always, Nanna
         </div>
       )}
     </div>

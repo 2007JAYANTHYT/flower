@@ -283,7 +283,7 @@ export default function TouchBloomMeadow({ paused, recipientName }) {
             textShadow: '0 2px 12px rgba(0,0,0,0.8)',
           }}
         >
-          Every touch blooms for Prasanna · Maa · Nanna · Pandi ({flowers.length})
+          Every touch blooms for my cute Pandi Pilla ({flowers.length})
         </div>
       )}
     </div>

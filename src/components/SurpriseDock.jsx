@@ -91,7 +91,7 @@ export default function SurpriseDock() {
             <div className="drawer-top">
               <div>
                 <div style={{ fontSize: 11, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#ff9ec0' }}>
-                  For Prasanna · Maa · Nanna · Pandi
+                  For my cute Pandi Pilla
                 </div>
                 <div style={{ fontFamily: '"Cormorant Garamond", serif', fontSize: 26, fontWeight: 600 }}>
                   All {EXPERIENCES.length} Surprises &amp; Soundtrack
