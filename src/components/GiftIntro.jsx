@@ -28,7 +28,7 @@ export default function GiftIntro() {
         {/* Track selector */}
         <div style={{ marginBottom: 22 }}>
           <div style={{ fontSize: 11, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'rgba(255,205,225,0.68)', marginBottom: 8 }}>
-            Choose Your Soundtrack
+            Choose Telugu Love BGM
           </div>
           <div style={{ display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap' }}>
             {MUSIC_TRACKS.map((t) => (

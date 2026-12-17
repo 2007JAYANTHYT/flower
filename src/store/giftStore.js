@@ -189,7 +189,7 @@ export const useGiftStore = create((set, get) => ({
   proposalQuestion: RECIPIENT.proposalQuestion,
   petalMessages: PETAL_MESSAGES,
   soundOn: false,
-  musicTrack: 'nocturne',
+  musicTrack: 'mohanam',
   paused: false,
   playId: 0,
   uiHidden: false,

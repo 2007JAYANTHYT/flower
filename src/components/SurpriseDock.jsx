@@ -104,7 +104,7 @@ export default function SurpriseDock() {
 
             {/* Soundtrack Picker */}
             <div style={{ marginBottom: 14, paddingBottom: 12, borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
-              <div className="drawer-section-label">Romantic Soundtrack</div>
+              <div className="drawer-section-label">Telugu Love BGM</div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {MUSIC_TRACKS.map((t) => {
                   const selected = musicTrack === t.id && soundOn
