@@ -1,9 +1,8 @@
-// Expressive Procedural Web Audio Music & Soundscape Engine for Flower Love U
-// Features:
-// - Warm wooden concert-hall ConvolverNode reverb + damped stereo ping-pong delay
-// - Expressive Felt Piano, Warm String Pad, Deep Bass, and Celesta/Harp voices
-// - 3 multi-bar romantic compositions: Starlight Nocturne, Sakura Waltz, Midnight Bloom
-// - Shared AnalyserNode for Soundgarden real-time 3D reactivity
+// Clean, Musical Web Audio Engine for Flower Love U
+// - Hardware-clock lookahead scheduling (ctx.currentTime) for zero rhythm jitter
+// - Warm hall ConvolverNode reverb (NO off-tempo delay echoes)
+// - Pure, warm acoustic/felt piano + silky string swells + music box voices
+// - 3 harmonic, singable romantic tracks with zero dissonant clashes
 
 let ctx = null
 let master = null
@@ -12,198 +11,168 @@ let analyser = null
 let dryBus = null
 let reverbNode = null
 let reverbSend = null
-let delaySend = null
 let musicBus = null
 let sfxBus = null
 
 let isPlaying = false
 let currentTrackId = 'nocturne'
-let stepTimer = null
-let stepCount = 0
+let schedulerTimer = null
+let nextStepTime = 0
+let stepIndex = 0
 
-// D major pentatonic across 3 octaves (every note harmonizes!)
 export const PENTATONIC_HZ = [
-  293.66, 329.63, 369.99, 440.00, 493.88,
-  587.33, 659.25, 739.99, 880.00, 987.77,
+  293.66, 329.63, 369.99, 440.0, 493.88,
+  587.33, 659.25, 739.99, 880.0, 987.77,
   1174.66, 1318.51,
 ]
 
-// Note name -> Hz lookup
 const NOTE_HZ = {
-  D2: 73.42, E2: 82.41, F2: 87.31, G2: 98.00, A2: 110.00, Bb2: 116.54, B2: 123.47,
-  C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, Fs3: 185.00, G3: 196.00, A3: 220.00, Bb3: 233.08, B3: 246.94,
-  C4: 261.63, Cs4: 277.18, D4: 293.66, E4: 329.63, F4: 349.23, Fs4: 369.99, G4: 392.00, A4: 440.00, Bb4: 466.16, B4: 493.88,
-  C5: 523.25, Cs5: 554.37, D5: 587.33, E5: 659.25, F5: 698.46, Fs5: 739.99, G5: 783.99, A5: 880.00, Bb5: 932.33, B5: 987.77,
-  C6: 1046.50, Cs6: 1108.73, D6: 1174.66, E6: 1318.51,
+  C2: 65.41, D2: 73.42, E2: 82.41, F2: 87.31, Fs2: 92.5, G2: 98.0, A2: 110.0, B2: 123.47,
+  C3: 130.81, Cs3: 138.59, D3: 146.83, E3: 164.81, F3: 174.61, Fs3: 185.0, G3: 196.0, A3: 220.0, B3: 246.94,
+  C4: 261.63, Cs4: 277.18, D4: 293.66, E4: 329.63, F4: 349.23, Fs4: 369.99, G4: 392.0, A4: 440.0, B4: 493.88,
+  C5: 523.25, Cs5: 554.37, D5: 587.33, E5: 659.25, F5: 698.46, Fs5: 739.99, G5: 783.99, A5: 880.0, B5: 987.77,
+  C6: 1046.5, D6: 1174.66,
 }
 
 export const MUSIC_TRACKS = [
   {
     id: 'nocturne',
-    title: 'Starlight Nocturne',
-    subtitle: 'Felt piano, warm strings & harp',
-    stepMs: 420,
+    title: 'Moonlight River',
+    subtitle: 'Tender flowing piano & soft strings',
+    stepSec: 0.42, // ~71 BPM eighth-note pulse
     stepsPerBar: 8,
     bars: [
-      // Bar 1: Dmaj9
+      // Fmaj7: calm rising broken-chord left hand + singing high melody
       {
-        pad: ['D3', 'A3', 'Cs4', 'E4', 'Fs4'],
-        bass: 'D2',
-        melody: ['Fs5', null, 'A5', 'E5', 'Fs5', null, 'D5', 'Cs5'],
-        arp: ['D4', 'A4', 'E5', 'Fs5', 'A4', 'Cs5', 'E5', 'A5'],
+        pad: ['F3', 'C4', 'A4'],
+        arp: ['F2', 'C3', 'A3', 'C4', 'F3', 'C4', 'A3', 'C3'],
+        mel: ['A4', null, 'C5', null, 'E5', null, 'C5', null],
       },
-      // Bar 2: Bm9
+      // C major
       {
-        pad: ['B2', 'Fs3', 'A3', 'Cs4', 'D4'],
-        bass: 'B2',
-        melody: ['D5', null, 'Fs5', 'Cs5', 'D5', null, 'B4', 'A4'],
-        arp: ['B3', 'Fs4', 'Cs5', 'D5', 'Fs4', 'A4', 'Cs5', 'Fs5'],
+        pad: ['E3', 'G3', 'C4'],
+        arp: ['C2', 'G2', 'E3', 'G3', 'C4', 'G3', 'E3', 'G2'],
+        mel: ['G4', null, 'C5', 'D5', 'E5', null, 'D5', null],
       },
-      // Bar 3: Gmaj7
+      // G major
       {
-        pad: ['G2', 'D3', 'Fs3', 'B3', 'D4'],
-        bass: 'G2',
-        melody: ['B4', null, 'D5', 'Fs5', 'G5', 'Fs5', 'E5', 'D5'],
-        arp: ['G3', 'D4', 'A4', 'B4', 'D5', 'Fs5', 'B4', 'A4'],
+        pad: ['D3', 'G3', 'B3'],
+        arp: ['G2', 'D3', 'B3', 'D4', 'G3', 'D4', 'B3', 'D3'],
+        mel: ['B4', null, 'D5', null, 'G5', null, 'D5', null],
       },
-      // Bar 4: A6sus4 -> A7
+      // Am7
       {
-        pad: ['A2', 'E3', 'A3', 'Cs4', 'E4'],
-        bass: 'A2',
-        melody: ['E5', null, 'Cs5', 'D5', 'E5', null, 'A5', null],
-        arp: ['A3', 'E4', 'B4', 'Cs5', 'E5', 'A4', 'Cs5', 'E5'],
+        pad: ['A3', 'E4', 'C5'],
+        arp: ['A2', 'E3', 'C4', 'E4', 'A3', 'E4', 'C4', 'E3'],
+        mel: ['E5', null, 'C5', 'D5', 'E5', null, null, null],
       },
-      // Bar 5: Dmaj9 (lifted octave echo)
+      // Fmaj7 (second phrase)
       {
-        pad: ['D3', 'A3', 'Cs4', 'E4', 'Fs4'],
-        bass: 'D2',
-        melody: ['A5', null, 'Fs5', 'E5', 'D5', null, 'E5', 'Fs5'],
-        arp: ['D4', 'A4', 'E5', 'Fs5', 'A5', 'Fs5', 'E5', 'A4'],
+        pad: ['F3', 'C4', 'A4'],
+        arp: ['F2', 'C3', 'A3', 'C4', 'F3', 'C4', 'A3', 'C3'],
+        mel: ['F5', null, 'E5', null, 'C5', null, 'A4', null],
       },
-      // Bar 6: Bm9
+      // C major
       {
-        pad: ['B2', 'Fs3', 'A3', 'Cs4', 'D4'],
-        bass: 'B2',
-        melody: ['Fs5', null, 'D5', 'Cs5', 'B4', null, 'Cs5', 'D5'],
-        arp: ['B3', 'Fs4', 'A4', 'D5', 'Fs5', 'Cs5', 'A4', 'Fs4'],
+        pad: ['C3', 'G3', 'E4'],
+        arp: ['C2', 'G2', 'E3', 'G3', 'C4', 'G3', 'E3', 'G2'],
+        mel: ['G5', null, 'E5', null, 'C5', null, 'D5', null],
       },
-      // Bar 7: Gmaj7
+      // Gsus4 -> G
       {
-        pad: ['G2', 'D3', 'Fs3', 'B3', 'D4'],
-        bass: 'G2',
-        melody: ['D5', null, 'B4', 'A4', 'G4', null, 'B4', 'D5'],
-        arp: ['G3', 'D4', 'B4', 'D5', 'Fs5', 'D5', 'B4', 'G4'],
+        pad: ['G3', 'D4', 'B4'],
+        arp: ['G2', 'D3', 'B3', 'D4', 'G3', 'D4', 'B3', 'D3'],
+        mel: ['D5', null, 'B4', null, 'A4', null, 'B4', null],
       },
-      // Bar 8: A6sus4 (gentle resolve)
+      // Am -> resolve warmly
       {
-        pad: ['A2', 'E3', 'B3', 'Cs4', 'E4'],
-        bass: 'A2',
-        melody: ['Cs5', null, 'E5', 'Fs5', 'E5', null, null, null],
-        arp: ['A3', 'E4', 'Cs5', 'E5', 'A5', null, 'E5', null],
+        pad: ['A3', 'E4', 'C5'],
+        arp: ['A2', 'E3', 'A3', 'C4', 'E4', null, null, null],
+        mel: ['C5', null, null, null, 'A4', null, null, null],
       },
     ],
   },
   {
     id: 'sakura',
     title: 'Sakura Waltz',
-    subtitle: '3/4 music box & celesta',
-    stepMs: 360,
+    subtitle: '3/4 gentle music box & strings',
+    stepSec: 0.36, // 3/4 waltz pulse
     stepsPerBar: 6,
     bars: [
-      // Bar 1: Gmaj7
       {
-        pad: ['G3', 'B3', 'D4', 'Fs4'],
-        bass: 'G2',
-        melody: ['D5', null, 'G5', 'Fs5', 'D5', 'B4'],
-        arp: ['G3', 'D4', 'B4', 'D4', 'Fs4', 'D4'],
+        pad: ['G3', 'B3', 'D4'],
+        arp: ['G2', 'D3', 'B3', 'G3', 'B3', 'D3'],
+        mel: ['B4', null, 'D5', null, 'G5', null],
       },
-      // Bar 2: Em9
       {
-        pad: ['E3', 'G3', 'B3', 'Fs4'],
-        bass: 'E2',
-        melody: ['E5', null, 'G5', 'Fs5', 'E5', 'B4'],
-        arp: ['E3', 'B3', 'G4', 'B3', 'Fs4', 'B3'],
+        pad: ['Fs3', 'A3', 'D4'],
+        arp: ['Fs2', 'D3', 'A3', 'D4', 'A3', 'D3'],
+        mel: ['Fs5', null, 'E5', null, 'D5', null],
       },
-      // Bar 3: Cmaj9
       {
-        pad: ['C3', 'G3', 'D4', 'E4'],
-        bass: 'C3',
-        melody: ['E5', null, 'D5', 'C5', 'D5', 'E5'],
+        pad: ['E3', 'G3', 'B3'],
+        arp: ['E2', 'B2', 'G3', 'B3', 'E4', 'B3'],
+        mel: ['G5', null, 'Fs5', null, 'E5', null],
+      },
+      {
+        pad: ['C3', 'G3', 'E4'],
+        arp: ['C3', 'G3', 'E4', 'C4', 'E4', 'G3'],
+        mel: ['E5', null, 'D5', null, 'C5', null],
+      },
+      {
+        pad: ['G3', 'B3', 'D4'],
+        arp: ['G2', 'D3', 'B3', 'G3', 'B3', 'D3'],
+        mel: ['B4', null, 'D5', null, 'G5', null],
+      },
+      {
+        pad: ['D3', 'A3', 'Fs4'],
+        arp: ['D2', 'A2', 'Fs3', 'A3', 'D4', 'A3'],
+        mel: ['A5', null, 'G5', null, 'Fs5', null],
+      },
+      {
+        pad: ['C3', 'E3', 'G3'],
         arp: ['C3', 'G3', 'E4', 'G3', 'D4', 'G3'],
+        mel: ['E5', null, 'D5', null, 'B4', null],
       },
-      // Bar 4: D6
       {
-        pad: ['D3', 'A3', 'B3', 'Fs4'],
-        bass: 'D2',
-        melody: ['Fs5', null, 'A5', 'Fs5', 'D5', null],
-        arp: ['D3', 'A3', 'Fs4', 'A3', 'B4', 'A3'],
-      },
-      // Bar 5: Gmaj7
-      {
-        pad: ['G3', 'B3', 'D4', 'Fs4'],
-        bass: 'G2',
-        melody: ['B5', null, 'A5', 'G5', 'Fs5', 'D5'],
-        arp: ['G3', 'D4', 'B4', 'G4', 'Fs4', 'D4'],
-      },
-      // Bar 6: Em9
-      {
-        pad: ['E3', 'G3', 'B3', 'Fs4'],
-        bass: 'E2',
-        melody: ['G5', null, 'Fs5', 'E5', 'D5', 'B4'],
-        arp: ['E3', 'B3', 'G4', 'E4', 'Fs4', 'B3'],
-      },
-      // Bar 7: Cmaj9
-      {
-        pad: ['C3', 'G3', 'B3', 'E4'],
-        bass: 'C3',
-        melody: ['C5', null, 'E5', 'G5', 'Fs5', 'E5'],
-        arp: ['C3', 'G3', 'E4', 'B4', 'E4', 'G3'],
-      },
-      // Bar 8: Dsus4 -> G resolve
-      {
-        pad: ['D3', 'A3', 'D4', 'Fs4'],
-        bass: 'D2',
-        melody: ['D5', null, 'A4', 'D5', null, null],
-        arp: ['D3', 'A3', 'Fs4', 'D5', null, null],
+        pad: ['G3', 'D4', 'G4'],
+        arp: ['G2', 'D3', 'B3', 'D4', null, null],
+        mel: ['G4', null, null, null, null, null],
       },
     ],
   },
   {
     id: 'midnight',
-    title: 'Midnight Bloom',
-    subtitle: 'Dreamy ambient pad & Rhodes',
-    stepMs: 500,
+    title: 'Velvet Lullaby',
+    subtitle: 'Slow peaceful piano & warm pad',
+    stepSec: 0.54, // 55 BPM slow romantic pulse
     stepsPerBar: 8,
     bars: [
       {
-        pad: ['F3', 'C4', 'E4', 'G4', 'A4'],
-        bass: 'F2',
-        melody: ['A5', null, null, 'G5', 'E5', null, 'C5', null],
-        arp: ['F4', 'C5', 'G5', null, 'A4', 'E5', null, 'C5'],
+        pad: ['D3', 'A3', 'Fs4'],
+        arp: ['D2', 'A2', 'D3', 'Fs3', 'A3', 'Fs3', 'D3', 'A2'],
+        mel: ['Fs5', null, null, 'E5', 'D5', null, 'A4', null],
       },
       {
-        pad: ['D3', 'A3', 'C4', 'E4', 'F4'],
-        bass: 'D2',
-        melody: ['F5', null, null, 'E5', 'D5', null, 'A4', null],
-        arp: ['D4', 'A4', 'E5', null, 'F4', 'C5', null, 'A4'],
+        pad: ['Cs3', 'A3', 'E4'],
+        arp: ['A2', 'E3', 'A3', 'Cs4', 'E4', 'Cs4', 'A3', 'E3'],
+        mel: ['E5', null, null, 'D5', 'Cs5', null, 'A4', null],
       },
       {
-        pad: ['Bb2', 'F3', 'A3', 'C4', 'D4'],
-        bass: 'Bb2',
-        melody: ['D5', null, 'F5', null, 'G5', 'F5', 'E5', 'D5'],
-        arp: ['Bb3', 'F4', 'C5', null, 'D5', 'A4', null, 'F4'],
+        pad: ['B2', 'Fs3', 'D4'],
+        arp: ['B2', 'Fs3', 'B3', 'D4', 'Fs4', 'D4', 'B3', 'Fs3'],
+        mel: ['D5', null, 'E5', null, 'Fs5', null, 'D5', null],
       },
       {
-        pad: ['C3', 'G3', 'Bb3', 'D4', 'F4'],
-        bass: 'C3',
-        melody: ['E5', null, null, 'D5', 'C5', null, null, null],
-        arp: ['C4', 'G4', 'D5', null, 'E5', null, 'G4', null],
+        pad: ['G3', 'D4', 'B4'],
+        arp: ['G2', 'D3', 'G3', 'B3', 'D4', 'B3', 'G3', 'D3'],
+        mel: ['B4', null, 'D5', null, 'A4', null, null, null],
       },
     ],
   },
 ]
 
-function buildImpulseResponse(audioCtx, seconds = 2.6, decay = 2.4) {
+function buildWarmHallImpulse(audioCtx, seconds = 2.2, decay = 2.6) {
   const rate = audioCtx.sampleRate
   const len = Math.floor(rate * seconds)
   const buf = audioCtx.createBuffer(2, len, rate)
@@ -212,11 +181,10 @@ function buildImpulseResponse(audioCtx, seconds = 2.6, decay = 2.4) {
     let lp = 0
     for (let i = 0; i < len; i++) {
       const t = i / len
-      const env = Math.pow(1 - t, decay) * (1 - Math.exp(-i / (rate * 0.015)))
+      const env = Math.pow(1 - t, decay) * (1 - Math.exp(-i / (rate * 0.02)))
       const white = Math.random() * 2 - 1
-      // Gentle 1-pole lowpass so hall tail is warm and velvety
-      lp = lp * 0.72 + white * 0.28
-      data[i] = lp * env * 0.7
+      lp = lp * 0.78 + white * 0.22
+      data[i] = lp * env * 0.55
     }
   }
   return buf
@@ -230,10 +198,10 @@ export function ensureAudio() {
     ctx = new AudioCtx()
 
     compressor = ctx.createDynamicsCompressor()
-    compressor.threshold.value = -16
+    compressor.threshold.value = -14
     compressor.knee.value = 18
-    compressor.ratio.value = 3.5
-    compressor.attack.value = 0.02
+    compressor.ratio.value = 2.5
+    compressor.attack.value = 0.025
     compressor.release.value = 0.25
 
     master = ctx.createGain()
@@ -241,43 +209,19 @@ export function ensureAudio() {
 
     analyser = ctx.createAnalyser()
     analyser.fftSize = 256
-    analyser.smoothingTimeConstant = 0.82
+    analyser.smoothingTimeConstant = 0.84
 
     dryBus = ctx.createGain()
-    dryBus.gain.value = 0.88
+    dryBus.gain.value = 0.9
 
     reverbSend = ctx.createGain()
-    reverbSend.gain.value = 0.42
+    reverbSend.gain.value = 0.34
     reverbNode = ctx.createConvolver()
-    reverbNode.buffer = buildImpulseResponse(ctx, 2.6, 2.5)
+    reverbNode.buffer = buildWarmHallImpulse(ctx, 2.2, 2.6)
     const reverbOut = ctx.createGain()
-    reverbOut.gain.value = 0.68
-
-    // Warm stereo ping-pong delay
-    delaySend = ctx.createGain()
-    delaySend.gain.value = 0.28
-    const dL = ctx.createDelay(1.0)
-    const dR = ctx.createDelay(1.0)
-    dL.delayTime.value = 0.36
-    dR.delayTime.value = 0.54
-    const dFilter = ctx.createBiquadFilter()
-    dFilter.type = 'lowpass'
-    dFilter.frequency.value = 1450
-    const fb = ctx.createGain()
-    fb.gain.value = 0.32
-    const panL = ctx.createStereoPanner()
-    const panR = ctx.createStereoPanner()
-    panL.pan.value = -0.55
-    panR.pan.value = 0.55
-
-    delaySend.connect(dL)
-    dL.connect(dR)
-    dR.connect(dFilter).connect(fb).connect(dL)
-    dL.connect(panL).connect(analyser)
-    dR.connect(panR).connect(analyser)
-    dFilter.connect(reverbSend)
-
+    reverbOut.gain.value = 0.55
     reverbSend.connect(reverbNode).connect(reverbOut).connect(analyser)
+
     dryBus.connect(analyser)
 
     musicBus = ctx.createGain()
@@ -304,183 +248,129 @@ export function getCurrentTrackId() {
   return currentTrackId
 }
 
-function playFeltPiano(freq, volume = 0.16, dur = 2.6, pan = 0, destination = musicBus) {
-  if (!ctx || !destination) return
-  const t = ctx.currentTime
+// Pure, warm acoustic/felt piano tone scheduled at exact WebAudio hardware time
+function schedulePiano(time, freq, volume = 0.14, dur = 2.2, pan = 0, dest = musicBus) {
+  if (!ctx || !dest) return
+  const o1 = ctx.createOscillator()
+  const o2 = ctx.createOscillator()
+  const o2g = ctx.createGain()
+  const g = ctx.createGain()
+  const p = ctx.createStereoPanner()
+  p.pan.value = Math.max(-0.85, Math.min(0.85, pan))
 
-  const osc1 = ctx.createOscillator()
-  const osc2 = ctx.createOscillator()
-  const osc3 = ctx.createOscillator()
-  const filter = ctx.createBiquadFilter()
-  const gain = ctx.createGain()
-  const panner = ctx.createStereoPanner()
-  panner.pan.value = Math.max(-0.85, Math.min(0.85, pan))
+  o1.type = 'sine'
+  o2.type = 'sine'
+  o1.frequency.setValueAtTime(freq, time)
+  o2.frequency.setValueAtTime(freq * 2.0, time)
 
-  osc1.type = 'triangle'
-  osc2.type = 'sine'
-  osc3.type = 'sine'
-  osc1.frequency.setValueAtTime(freq, t)
-  osc2.frequency.setValueAtTime(freq * 1.0018, t) // subtle unison warmth
-  osc3.frequency.setValueAtTime(freq * 2.0, t)
+  // 2nd harmonic fades faster like a real felt piano hammer
+  o2g.gain.setValueAtTime(0.24, time)
+  o2g.gain.exponentialRampToValueAtTime(0.015, time + Math.min(0.55, dur * 0.35))
 
-  const g3 = ctx.createGain()
-  g3.gain.value = 0.14
+  g.gain.setValueAtTime(0.0001, time)
+  g.gain.linearRampToValueAtTime(volume, time + 0.016)
+  g.gain.exponentialRampToValueAtTime(volume * 0.45, time + dur * 0.3)
+  g.gain.exponentialRampToValueAtTime(0.0001, time + dur)
 
-  filter.type = 'lowpass'
-  filter.frequency.setValueAtTime(Math.min(2600, freq * 3.8), t)
-  filter.frequency.exponentialRampToValueAtTime(Math.max(360, freq * 1.35), t + dur * 0.65)
+  o1.connect(g)
+  o2.connect(o2g).connect(g)
+  g.connect(p)
+  p.connect(dest)
 
-  gain.gain.setValueAtTime(0.0001, t)
-  gain.gain.linearRampToValueAtTime(volume, t + 0.022)
-  gain.gain.exponentialRampToValueAtTime(volume * 0.42, t + dur * 0.28)
-  gain.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+  const wet = ctx.createGain()
+  wet.gain.value = 0.32
+  p.connect(wet).connect(reverbSend)
 
-  osc1.connect(filter)
-  osc2.connect(filter)
-  osc3.connect(g3).connect(filter)
-  filter.connect(gain).connect(panner)
-
-  panner.connect(destination)
-  if (destination === musicBus) {
-    const send = ctx.createGain()
-    send.gain.value = 0.38
-    panner.connect(send).connect(reverbSend)
-    const dSend = ctx.createGain()
-    dSend.gain.value = 0.24
-    panner.connect(dSend).connect(delaySend)
-  } else {
-    panner.connect(reverbSend)
-    panner.connect(delaySend)
-  }
-
-  osc1.start(t)
-  osc2.start(t)
-  osc3.start(t)
-  osc1.stop(t + dur + 0.05)
-  osc2.stop(t + dur + 0.05)
-  osc3.stop(t + dur + 0.05)
+  o1.start(time)
+  o2.start(time)
+  o1.stop(time + dur + 0.04)
+  o2.stop(time + dur + 0.04)
 }
 
-function playStringPad(noteNames, durSec) {
+function scheduleWarmPad(time, noteNames, durSec) {
   if (!ctx || !musicBus) return
-  const t = ctx.currentTime
   noteNames.forEach((name, idx) => {
     const freq = NOTE_HZ[name]
     if (!freq) return
     const o1 = ctx.createOscillator()
     const o2 = ctx.createOscillator()
-    const filter = ctx.createBiquadFilter()
     const g = ctx.createGain()
     const p = ctx.createStereoPanner()
-    p.pan.value = ((idx / Math.max(1, noteNames.length - 1)) - 0.5) * 0.7
+    p.pan.value = ((idx / Math.max(1, noteNames.length - 1)) - 0.5) * 0.6
 
-    o1.type = 'sawtooth'
-    o2.type = 'triangle'
-    o1.frequency.setValueAtTime(freq, t)
-    o2.frequency.setValueAtTime(freq * 1.0032, t)
+    o1.type = 'sine'
+    o2.type = 'sine'
+    o1.frequency.setValueAtTime(freq, time)
+    o2.frequency.setValueAtTime(freq * 1.0015, time)
 
-    filter.type = 'lowpass'
-    filter.frequency.setValueAtTime(360, t)
-    filter.frequency.linearRampToValueAtTime(760, t + durSec * 0.5)
-    filter.frequency.linearRampToValueAtTime(340, t + durSec)
+    const peak = 0.042 / Math.sqrt(noteNames.length)
+    g.gain.setValueAtTime(0.0001, time)
+    g.gain.linearRampToValueAtTime(peak, time + Math.min(1.1, durSec * 0.35))
+    g.gain.linearRampToValueAtTime(peak * 0.72, time + durSec * 0.78)
+    g.gain.exponentialRampToValueAtTime(0.0001, time + durSec + 0.35)
 
-    const peak = 0.045 / Math.sqrt(noteNames.length)
-    g.gain.setValueAtTime(0.0001, t)
-    g.gain.linearRampToValueAtTime(peak, t + Math.min(1.6, durSec * 0.35))
-    g.gain.linearRampToValueAtTime(peak * 0.75, t + durSec * 0.75)
-    g.gain.exponentialRampToValueAtTime(0.0001, t + durSec + 0.4)
+    o1.connect(g)
+    o2.connect(g)
+    g.connect(p).connect(musicBus)
 
-    o1.connect(filter)
-    o2.connect(filter)
-    filter.connect(g).connect(p)
-    p.connect(musicBus)
+    const wet = ctx.createGain()
+    wet.gain.value = 0.38
+    p.connect(wet).connect(reverbSend)
 
-    const rSend = ctx.createGain()
-    rSend.gain.value = 0.45
-    p.connect(rSend).connect(reverbSend)
-
-    o1.start(t)
-    o2.start(t)
-    o1.stop(t + durSec + 0.45)
-    o2.stop(t + durSec + 0.45)
+    o1.start(time)
+    o2.start(time)
+    o1.stop(time + durSec + 0.4)
+    o2.stop(time + durSec + 0.4)
   })
 }
 
-function playBassNote(noteName, durSec) {
-  const freq = NOTE_HZ[noteName]
-  if (!ctx || !musicBus || !freq) return
-  const t = ctx.currentTime
-  const osc = ctx.createOscillator()
-  const sub = ctx.createOscillator()
-  const filter = ctx.createBiquadFilter()
-  const g = ctx.createGain()
-
-  osc.type = 'triangle'
-  sub.type = 'sine'
-  osc.frequency.setValueAtTime(freq, t)
-  sub.frequency.setValueAtTime(freq, t)
-
-  filter.type = 'lowpass'
-  filter.frequency.value = 260
-
-  g.gain.setValueAtTime(0.0001, t)
-  g.gain.linearRampToValueAtTime(0.14, t + 0.14)
-  g.gain.exponentialRampToValueAtTime(0.0001, t + durSec)
-
-  osc.connect(filter).connect(g)
-  sub.connect(g)
-  g.connect(musicBus)
-
-  osc.start(t)
-  sub.start(t)
-  osc.stop(t + durSec + 0.05)
-  sub.stop(t + durSec + 0.05)
-}
-
-function runMusicStep() {
-  if (!isPlaying || !ctx) return
-  const track = MUSIC_TRACKS.find((t) => t.id === currentTrackId) || MUSIC_TRACKS[0]
+function scheduleStep(track, idx, time) {
   const totalSteps = track.bars.length * track.stepsPerBar
-  const pos = stepCount % totalSteps
+  const pos = idx % totalSteps
   const barIdx = Math.floor(pos / track.stepsPerBar)
   const stepInBar = pos % track.stepsPerBar
   const bar = track.bars[barIdx]
-  stepCount++
-
-  const barDurSec = (track.stepMs * track.stepsPerBar) / 1000
 
   if (stepInBar === 0) {
-    playStringPad(bar.pad, barDurSec)
-    playBassNote(bar.bass, barDurSec * 0.96)
+    scheduleWarmPad(time, bar.pad, track.stepSec * track.stepsPerBar)
   }
 
-  const melNote = bar.melody[stepInBar]
-  if (melNote && NOTE_HZ[melNote]) {
-    const humanVel = 0.14 + Math.random() * 0.035
-    const pan = (Math.sin(stepCount * 0.7) * 0.35)
-    playFeltPiano(NOTE_HZ[melNote], humanVel, 2.5, pan, musicBus)
+  const arpName = bar.arp[stepInBar]
+  if (arpName && NOTE_HZ[arpName]) {
+    const isDownbeat = stepInBar === 0
+    schedulePiano(
+      time,
+      NOTE_HZ[arpName],
+      isDownbeat ? 0.13 : 0.085,
+      isDownbeat ? 2.6 : 1.7,
+      ((stepInBar / track.stepsPerBar) - 0.5) * 0.4,
+      musicBus
+    )
   }
 
-  const arpNote = bar.arp[stepInBar]
-  if (arpNote && NOTE_HZ[arpNote]) {
-    const arpPan = ((stepInBar / track.stepsPerBar) - 0.5) * 0.85
-    playFeltPiano(NOTE_HZ[arpNote], 0.068, 1.7, arpPan, musicBus)
+  const melName = bar.mel[stepInBar]
+  if (melName && NOTE_HZ[melName]) {
+    schedulePiano(time, NOTE_HZ[melName], 0.155, 2.5, 0.12, musicBus)
   }
+}
 
-  stepTimer = setTimeout(runMusicStep, track.stepMs)
+function schedulerLoop() {
+  if (!isPlaying || !ctx) return
+  const track = MUSIC_TRACKS.find((t) => t.id === currentTrackId) || MUSIC_TRACKS[0]
+  // Lookahead 160ms onto hardware Web Audio clock for rock-solid timing
+  while (nextStepTime < ctx.currentTime + 0.16) {
+    scheduleStep(track, stepIndex, nextStepTime)
+    nextStepTime += track.stepSec
+    stepIndex++
+  }
+  schedulerTimer = setTimeout(schedulerLoop, 45)
 }
 
 export function setMusicTrack(trackId) {
   if (!MUSIC_TRACKS.some((t) => t.id === trackId)) return
   currentTrackId = trackId
-  stepCount = 0
-  if (isPlaying) {
-    if (stepTimer) {
-      clearTimeout(stepTimer)
-      stepTimer = null
-    }
-    runMusicStep()
-  }
+  stepIndex = 0
+  if (ctx) nextStepTime = ctx.currentTime + 0.05
 }
 
 export function setAmbientMusic(on) {
@@ -490,29 +380,30 @@ export function setAmbientMusic(on) {
   const t = c.currentTime
   musicBus.gain.cancelScheduledValues(t)
   musicBus.gain.setValueAtTime(musicBus.gain.value, t)
-  musicBus.gain.linearRampToValueAtTime(on ? 0.85 : 0, t + 1.1)
+  musicBus.gain.linearRampToValueAtTime(on ? 0.9 : 0, t + 0.9)
 
   if (on) {
-    if (!stepTimer) {
-      stepCount = 0
-      runMusicStep()
+    if (!schedulerTimer) {
+      stepIndex = 0
+      nextStepTime = c.currentTime + 0.06
+      schedulerLoop()
     }
   } else {
-    if (stepTimer) {
-      clearTimeout(stepTimer)
-      stepTimer = null
+    if (schedulerTimer) {
+      clearTimeout(schedulerTimer)
+      schedulerTimer = null
     }
   }
 }
 
-export function playChime(noteIndexOrFreq = 0, volume = 0.2, duration = 2.2, pan = 0) {
+export function playChime(noteIndexOrFreq = 0, volume = 0.2, duration = 2.1, pan = 0) {
   const c = ensureAudio()
   if (!c) return
   const freq =
     noteIndexOrFreq > 40
       ? noteIndexOrFreq
       : PENTATONIC_HZ[((Math.round(noteIndexOrFreq) % PENTATONIC_HZ.length) + PENTATONIC_HZ.length) % PENTATONIC_HZ.length]
-  playFeltPiano(freq, volume, duration, pan, sfxBus)
+  schedulePiano(c.currentTime + 0.005, freq, volume, duration, pan, sfxBus)
 }
 
 export function playHeartbeat() {
@@ -527,23 +418,23 @@ export function playHeartbeat() {
     osc.frequency.setValueAtTime(startF, t + offset)
     osc.frequency.exponentialRampToValueAtTime(36, t + offset + 0.16)
     g.gain.setValueAtTime(0.001, t + offset)
-    g.gain.exponentialRampToValueAtTime(i === 0 ? 0.34 : 0.22, t + offset + 0.025)
+    g.gain.exponentialRampToValueAtTime(i === 0 ? 0.32 : 0.2, t + offset + 0.025)
     g.gain.exponentialRampToValueAtTime(0.0001, t + offset + 0.24)
     osc.connect(g).connect(sfxBus)
     osc.start(t + offset)
     osc.stop(t + offset + 0.26)
   })
-  playChime(5 + Math.floor(Math.random() * 4), 0.14, 2.0)
+  playChime(5 + Math.floor(Math.random() * 4), 0.14, 1.9)
 }
 
 export function playSparkleBurst() {
   const c = ensureAudio()
   if (!c) return
-  for (let i = 0; i < 6; i++) {
-    setTimeout(() => {
-      playChime(4 + i, 0.13, 1.8, (i / 5 - 0.5) * 1.1)
-    }, i * 70)
-  }
+  const base = c.currentTime + 0.01
+  ;[0, 2, 4, 5, 7, 9].forEach((noteIdx, i) => {
+    const freq = PENTATONIC_HZ[noteIdx]
+    schedulePiano(base + i * 0.075, freq, 0.13, 1.9, (i / 5 - 0.5) * 0.9, sfxBus)
+  })
 }
 
 export function playFireworkPop(pan = 0) {
@@ -555,20 +446,19 @@ export function playFireworkPop(pan = 0) {
   const p = c.createStereoPanner()
   p.pan.value = Math.max(-0.9, Math.min(0.9, pan))
   osc.type = 'sine'
-  osc.frequency.setValueAtTime(125, t)
+  osc.frequency.setValueAtTime(120, t)
   osc.frequency.exponentialRampToValueAtTime(38, t + 0.28)
   g.gain.setValueAtTime(0.001, t)
-  g.gain.exponentialRampToValueAtTime(0.24, t + 0.012)
-  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35)
+  g.gain.exponentialRampToValueAtTime(0.22, t + 0.015)
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34)
   osc.connect(g).connect(p).connect(sfxBus)
   p.connect(reverbSend)
   osc.start(t)
-  osc.stop(t + 0.38)
+  osc.stop(t + 0.36)
 
-  const base = Math.floor(Math.random() * 5) + 4
-  for (let i = 0; i < 3; i++) {
-    setTimeout(() => {
-      playChime(base + i * 2, 0.1, 1.6, pan + (Math.random() - 0.5) * 0.4)
-    }, 35 + i * 80)
-  }
+  const start = Math.floor(Math.random() * 4) + 4
+  ;[0, 2, 4].forEach((offset, i) => {
+    const freq = PENTATONIC_HZ[(start + offset) % PENTATONIC_HZ.length]
+    schedulePiano(t + 0.04 + i * 0.08, freq, 0.1, 1.6, pan, sfxBus)
+  })
 }
