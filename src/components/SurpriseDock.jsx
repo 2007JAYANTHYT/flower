@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { EXPERIENCES, useGiftStore } from '../store/giftStore'
-import { ensureAudio, MUSIC_TRACKS, setAmbientMusic } from '../audio/soundscape'
-import { pauseYouTubeBgm, playYouTubeBgm, YT_BGM_TITLE } from './YouTubeBgmPlayer'
+import { ensureAudio } from '../audio/soundscape'
+import { pauseYouTubeBgm, playYouTubeBgm } from './YouTubeBgmPlayer'
 
 export default function SurpriseDock() {
   const {
@@ -13,8 +13,6 @@ export default function SurpriseDock() {
     paused,
     togglePause,
     soundOn,
-    musicTrack,
-    setMusicTrack,
     uiHidden,
     set,
   } = useGiftStore()
@@ -31,37 +29,9 @@ export default function SurpriseDock() {
   const toggleSound = () => {
     const next = !soundOn
     ensureAudio()
-    if (!next) {
-      pauseYouTubeBgm()
-      setAmbientMusic(false)
-    } else if (musicTrack === 'youtube') {
-      setAmbientMusic(false)
-      playYouTubeBgm()
-    } else {
-      pauseYouTubeBgm()
-      setAmbientMusic(true)
-    }
+    if (next) playYouTubeBgm()
+    else pauseYouTubeBgm()
     set({ soundOn: next })
-  }
-
-  const pickTrack = (id) => {
-    ensureAudio()
-    if (id === 'youtube') {
-      setAmbientMusic(false)
-      playYouTubeBgm()
-    } else {
-      pauseYouTubeBgm()
-      setMusicTrack(id)
-      setAmbientMusic(true)
-    }
-    set({ musicTrack: id, soundOn: true })
-  }
-
-  const cycleTrack = () => {
-    const allIds = ['youtube', ...MUSIC_TRACKS.map((t) => t.id)]
-    const idx = allIds.indexOf(musicTrack)
-    const nextId = allIds[(idx + 1) % allIds.length]
-    pickTrack(nextId)
   }
 
   const toggleFullscreen = () => {
@@ -98,7 +68,7 @@ export default function SurpriseDock() {
         <div className="surprise-hint">{active.hint}</div>
       </div>
 
-      {/* Expandable All-15 Surprise + Music Drawer */}
+      {/* Expandable All-15 Surprise Drawer */}
       {drawerOpen && (
         <div className="drawer-backdrop" onClick={() => setDrawerOpen(false)}>
           <div className="drawer-sheet" onClick={(e) => e.stopPropagation()}>
@@ -108,52 +78,12 @@ export default function SurpriseDock() {
                   For my cute Pandi Pilla
                 </div>
                 <div style={{ fontFamily: '"Cormorant Garamond", serif', fontSize: 26, fontWeight: 600 }}>
-                  All {EXPERIENCES.length} Surprises &amp; Soundtrack
+                  All {EXPERIENCES.length} Surprises
                 </div>
               </div>
               <button className="hg-mini-btn" onClick={() => setDrawerOpen(false)} aria-label="Close">
                 ✕
               </button>
-            </div>
-
-            {/* Soundtrack Picker */}
-            <div style={{ marginBottom: 14, paddingBottom: 12, borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
-              <div className="drawer-section-label">Telugu Love BGM</div>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <button
-                  onClick={() => pickTrack('youtube')}
-                  className="hg-pill"
-                  style={{
-                    minHeight: 32,
-                    borderColor: musicTrack === 'youtube' && soundOn ? '#ff9ec0' : undefined,
-                    background: musicTrack === 'youtube' && soundOn ? 'rgba(255, 95, 150, 0.28)' : undefined,
-                  }}
-                >
-                  ♫ {YT_BGM_TITLE}
-                </button>
-                {MUSIC_TRACKS.map((t) => {
-                  const selected = musicTrack === t.id && soundOn
-                  return (
-                    <button
-                      key={t.id}
-                      onClick={() => pickTrack(t.id)}
-                      className="hg-pill"
-                      style={{
-                        minHeight: 32,
-                        borderColor: selected ? '#ff9ec0' : undefined,
-                        background: selected ? 'rgba(255, 95, 150, 0.28)' : undefined,
-                      }}
-                    >
-                      ♫ {t.title}
-                    </button>
-                  )
-                })}
-                {soundOn && (
-                  <button onClick={toggleSound} className="hg-pill" style={{ minHeight: 32 }}>
-                    🔇 Mute
-                  </button>
-                )}
-              </div>
             </div>
 
             <div className="drawer-section-label">Proposal Surprises (13–15)</div>
@@ -280,7 +210,7 @@ export default function SurpriseDock() {
 
         <span className="dock-divider" />
 
-        <button className="dock-icon-btn" onClick={() => setDrawerOpen((v) => !v)} title="Browse all 15 worlds & music">
+        <button className="dock-icon-btn" onClick={() => setDrawerOpen((v) => !v)} title="Browse all 15 worlds">
           ⊞
         </button>
         <button className="dock-icon-btn" onClick={togglePause} title={paused ? 'Resume' : 'Pause'}>
@@ -292,20 +222,10 @@ export default function SurpriseDock() {
         <button
           className={`dock-icon-btn ${soundOn ? 'on' : ''}`}
           onClick={toggleSound}
-          title={soundOn ? 'Mute Music' : 'Play Music'}
+          title={soundOn ? 'Mute BGM' : 'Play Premikula Roju BGM'}
         >
           {soundOn ? '♫' : '♪'}
         </button>
-        {soundOn && (
-          <button
-            className="dock-icon-btn desktop-only"
-            onClick={cycleTrack}
-            title="Switch Music Track"
-            style={{ fontSize: 11 }}
-          >
-            ⏭
-          </button>
-        )}
         <button className="dock-icon-btn desktop-only" onClick={toggleFullscreen} title="Fullscreen">
           ⤢
         </button>

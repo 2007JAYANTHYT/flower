@@ -34,7 +34,6 @@ export default function App() {
     paused,
     playId,
     soundOn,
-    musicTrack,
     uiHidden,
     togglePause,
     replay,
@@ -147,7 +146,6 @@ export default function App() {
       </SceneErrorBoundary>
       <YouTubeBgmPlayer
         soundOn={soundOn}
-        musicTrack={musicTrack}
         showIntro={showIntro}
         uiHidden={uiHidden}
         onStop={() => set({ soundOn: false })}

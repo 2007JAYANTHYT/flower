@@ -62,13 +62,13 @@ export function pauseYouTubeBgm() {
   ytController.pause()
 }
 
-export default function YouTubeBgmPlayer({ soundOn, musicTrack, showIntro, uiHidden, onStop }) {
+export default function YouTubeBgmPlayer({ soundOn, showIntro, uiHidden, onStop }) {
   const hostRef = useRef(null)
   const [status, setStatus] = useState('loading') // loading | ready | playing | paused | error
   const [minimized, setMinimized] = useState(false)
   const mobile = isMobileDevice()
 
-  const active = soundOn && musicTrack === 'youtube'
+  const active = soundOn
 
   useEffect(() => {
     let dead = false

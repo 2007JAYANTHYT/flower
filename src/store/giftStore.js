@@ -1,6 +1,4 @@
 import { create } from 'zustand'
-import { setAmbientMusic, setMusicTrack as applyAudioTrack } from '../audio/soundscape'
-import { pauseYouTubeBgm, playYouTubeBgm } from '../components/YouTubeBgmPlayer'
 
 export const RECIPIENT = {
   name: 'Prasanna',
@@ -189,23 +187,11 @@ export const useGiftStore = create((set, get) => ({
   proposalQuestion: RECIPIENT.proposalQuestion,
   petalMessages: PETAL_MESSAGES,
   soundOn: false,
-  musicTrack: 'youtube',
   paused: false,
   playId: 0,
   uiHidden: false,
 
   setActiveId: (id) => set({ activeId: id, paused: false, showIntro: false }),
-  setMusicTrack: (trackId) => {
-    if (trackId === 'youtube') {
-      setAmbientMusic(false)
-      if (get().soundOn) playYouTubeBgm()
-    } else {
-      pauseYouTubeBgm()
-      applyAudioTrack(trackId)
-      if (get().soundOn) setAmbientMusic(true)
-    }
-    set({ musicTrack: trackId })
-  },
   nextExperience: () => {
     const idx = EXPERIENCES.findIndex((e) => e.id === get().activeId)
     const next = EXPERIENCES[(idx + 1) % EXPERIENCES.length]
