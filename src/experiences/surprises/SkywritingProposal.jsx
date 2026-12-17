@@ -222,7 +222,7 @@ export default function SkywritingProposal({ playId, paused, recipientName, send
           </button>
         ) : (
           <span className="hg-pill" style={{ borderColor: '#ffd49b', background: 'rgba(255,150,185,0.28)' }}>
-            💍 Forever begins{senderName?.trim() ? ` · ${senderName.trim()}` : ' tonight'}!
+            💍 Forever begins tonight, my Maa · Nanna · Pandi!
           </span>
         )}
       </div>

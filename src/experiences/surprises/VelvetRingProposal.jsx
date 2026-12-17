@@ -259,7 +259,7 @@ export default function VelvetRingProposal({ playId, paused, recipientName, send
             </div>
             <div style={{ fontFamily: '"Cormorant Garamond", serif', fontSize: mobile ? 26 : 32, fontWeight: 600, lineHeight: 1.15, marginBottom: 10 }}>
               {answeredYes
-                ? `Forever yours${recipientName?.trim() ? `, ${recipientName.trim()}` : ''}! 💍❤️`
+                ? `Forever yours, my Maa · Nanna · Pandi! 💍❤️`
                 : `${titleName}${questionText}`}
             </div>
             {!answeredYes ? (

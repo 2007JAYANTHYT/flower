@@ -91,10 +91,10 @@ export default function SurpriseDock() {
             <div className="drawer-top">
               <div>
                 <div style={{ fontSize: 11, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#ff9ec0' }}>
-                  Explore All {EXPERIENCES.length} Worlds
+                  For Prasanna · Maa · Nanna · Pandi
                 </div>
                 <div style={{ fontFamily: '"Cormorant Garamond", serif', fontSize: 26, fontWeight: 600 }}>
-                  Surprises, Proposals &amp; Soundtrack
+                  All {EXPERIENCES.length} Surprises &amp; Soundtrack
                 </div>
               </div>
               <button className="hg-mini-btn" onClick={() => setDrawerOpen(false)} aria-label="Close">
@@ -281,13 +281,6 @@ export default function SurpriseDock() {
             ⏭
           </button>
         )}
-        <button
-          className="dock-icon-btn"
-          onClick={() => set({ personalizeOpen: true })}
-          title="Personalize & Share Gift"
-        >
-          ✎
-        </button>
         <button className="dock-icon-btn desktop-only" onClick={toggleFullscreen} title="Fullscreen">
           ⤢
         </button>

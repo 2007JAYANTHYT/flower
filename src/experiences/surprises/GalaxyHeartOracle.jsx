@@ -7,14 +7,14 @@ import { ensureAudio, playSparkleBurst } from '../../audio/soundscape'
 import { getSafeDpr, isMobileDevice } from '../../utils/device'
 
 const FORTUNES = [
-  'Across every galaxy and every lifetime, my heart always finds yours.',
-  'You are the calmest miracle in my entire universe.',
-  'Even the stars pause to admire the light you carry.',
-  'No matter how far the sky stretches, you are always my home.',
-  'Every moment with you turns ordinary time into stardust.',
-  'My favorite future is every tomorrow that begins beside you.',
-  'You make the quietest seconds feel unforgettable.',
-  'May your heart always feel as deeply loved as you are right now.',
+  'Across every galaxy and every lifetime, my heart always finds you, Prasanna.',
+  'My Maa, you are the calmest miracle in my entire universe.',
+  'Even the stars pause to admire the light you carry, Nanna.',
+  'No matter how far the sky stretches, my Pandi, you are always my home.',
+  'Every moment with you turns ordinary time into stardust, Prasanna.',
+  'My favorite future is every tomorrow that begins beside you, Maa.',
+  'You make the quietest seconds feel unforgettable, Nanna.',
+  'May your heart always feel as deeply loved as you are right now, Pandi.',
 ]
 
 function SpiralGalaxy({ pulseRef, paused, mobile }) {

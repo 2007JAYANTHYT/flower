@@ -386,7 +386,7 @@ export default function OrigamiLoveLetter({ playId, paused, recipientName, sende
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: cardCollapsed ? 0 : 6 }}>
             <div style={{ fontSize: 11, letterSpacing: '0.16em', textTransform: 'uppercase', color: '#ff9ec0' }}>
-              {recipientName?.trim() ? `For ${recipientName.trim()}` : 'A Letter in Origami'}
+              For Prasanna · Maa · Nanna · Pandi
             </div>
             {mobile && (
               <button className="hg-mini-btn" onClick={() => setCardCollapsed((c) => !c)}>

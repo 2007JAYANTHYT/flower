@@ -8,11 +8,11 @@ import { getReflectorResolution, getSafeDpr, isMobileDevice } from '../../utils/
 
 const SHAPES = ['rose', 'heart', 'crown']
 const DEFAULT_WISHES = [
-  'May every quiet night glow warm for you',
-  'Always wishing you endless skies & gentle light',
-  'Here is to a thousand more dreams together',
-  'You are my favorite star in every constellation',
-  'Never stop blooming, near or far',
+  'May every quiet night glow warm for you, Prasanna',
+  'Always wishing my Maa endless skies & gentle light',
+  'For my Nanna — you are my favorite star in every constellation',
+  'For my Pandi — here is to a thousand more dreams together',
+  'Never stop blooming, my Prasanna',
 ]
 
 function sampleConstellation(shape, count = 260) {
@@ -339,9 +339,7 @@ export default function WishLanternSky({ paused, recipientName }) {
   const releaseLantern = (x = (Math.random() - 0.5) * 8, y = 0.4, z = -5 - Math.random() * 6) => {
     ensureAudio()
     const custom = wishText.trim()
-    const fallback = recipientName?.trim()
-      ? `For ${recipientName.trim()}: ${DEFAULT_WISHES[wishCounter.current % DEFAULT_WISHES.length]}`
-      : DEFAULT_WISHES[wishCounter.current % DEFAULT_WISHES.length]
+    const fallback = DEFAULT_WISHES[wishCounter.current % DEFAULT_WISHES.length]
     const text = custom || fallback
     wishCounter.current++
     if (custom) setWishText('')

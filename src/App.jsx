@@ -3,7 +3,6 @@ import { useGiftStore } from './store/giftStore'
 import { ensureAudio } from './audio/soundscape'
 import GiftIntro from './components/GiftIntro'
 import SurpriseDock from './components/SurpriseDock'
-import PersonalizeModal from './components/PersonalizeModal'
 import SceneErrorBoundary from './components/SceneErrorBoundary'
 
 import LoveWordsFlowerExperience from './experiences/love-words-flower/LoveWordsFlowerExperience'
@@ -28,7 +27,6 @@ export default function App() {
     activeId,
     showIntro,
     recipientName,
-    senderName,
     loveNote,
     proposalQuestion,
     petalMessages,
@@ -41,7 +39,6 @@ export default function App() {
     set,
   } = useGiftStore()
 
-  // Unlock Web Audio on first tap/click anywhere (required on Android Chrome)
   useEffect(() => {
     const unlock = () => ensureAudio()
     window.addEventListener('pointerdown', unlock, { once: true, passive: true })
@@ -95,7 +92,6 @@ export default function App() {
             playId={playId}
             paused={effectivePaused}
             recipientName={recipientName}
-            senderName={senderName}
             loveNote={loveNote}
             petalMessages={petalMessages}
           />
@@ -107,14 +103,13 @@ export default function App() {
       case 'touch-bloom-meadow':
         return <TouchBloomMeadow paused={effectivePaused} recipientName={recipientName} />
       case 'galaxy-heart-oracle':
-        return <GalaxyHeartOracle paused={effectivePaused} recipientName={recipientName} senderName={senderName} />
+        return <GalaxyHeartOracle paused={effectivePaused} recipientName={recipientName} />
       case 'velvet-ring-proposal':
         return (
           <VelvetRingProposal
             playId={playId}
             paused={effectivePaused}
             recipientName={recipientName}
-            senderName={senderName}
             proposalQuestion={proposalQuestion}
           />
         )
@@ -124,7 +119,6 @@ export default function App() {
             playId={playId}
             paused={effectivePaused}
             recipientName={recipientName}
-            senderName={senderName}
             proposalQuestion={proposalQuestion}
           />
         )
@@ -134,7 +128,6 @@ export default function App() {
             playId={playId}
             paused={effectivePaused}
             recipientName={recipientName}
-            senderName={senderName}
             proposalQuestion={proposalQuestion}
           />
         )
@@ -150,7 +143,6 @@ export default function App() {
       </SceneErrorBoundary>
       {!showIntro && <SurpriseDock />}
       {showIntro && <GiftIntro />}
-      <PersonalizeModal />
     </div>
   )
 }
