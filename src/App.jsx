@@ -4,6 +4,7 @@ import { ensureAudio } from './audio/soundscape'
 import GiftIntro from './components/GiftIntro'
 import SurpriseDock from './components/SurpriseDock'
 import SceneErrorBoundary from './components/SceneErrorBoundary'
+import YouTubeBgmPlayer from './components/YouTubeBgmPlayer'
 
 import LoveWordsFlowerExperience from './experiences/love-words-flower/LoveWordsFlowerExperience'
 import HerGardenExperience from './experiences/her-garden/HerGardenExperience'
@@ -32,6 +33,9 @@ export default function App() {
     petalMessages,
     paused,
     playId,
+    soundOn,
+    musicTrack,
+    uiHidden,
     togglePause,
     replay,
     prevExperience,
@@ -141,6 +145,13 @@ export default function App() {
       <SceneErrorBoundary resetKey={`${activeId}-${playId}`} onReload={replay} onNext={nextExperience}>
         {renderActive()}
       </SceneErrorBoundary>
+      <YouTubeBgmPlayer
+        soundOn={soundOn}
+        musicTrack={musicTrack}
+        showIntro={showIntro}
+        uiHidden={uiHidden}
+        onStop={() => set({ soundOn: false })}
+      />
       {!showIntro && <SurpriseDock />}
       {showIntro && <GiftIntro />}
     </div>

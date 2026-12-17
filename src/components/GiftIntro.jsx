@@ -1,5 +1,6 @@
 import { useGiftStore } from '../store/giftStore'
 import { ensureAudio, MUSIC_TRACKS, playSparkleBurst, setAmbientMusic } from '../audio/soundscape'
+import { pauseYouTubeBgm, playYouTubeBgm, YT_BGM_TITLE } from './YouTubeBgmPlayer'
 
 export default function GiftIntro() {
   const { loveNote, musicTrack, setMusicTrack, set } = useGiftStore()
@@ -7,12 +8,19 @@ export default function GiftIntro() {
   const beginJourney = (withAudio) => {
     if (withAudio) {
       ensureAudio()
-      setMusicTrack(musicTrack)
-      setAmbientMusic(true)
       playSparkleBurst()
+      if (musicTrack === 'youtube') {
+        setAmbientMusic(false)
+        playYouTubeBgm()
+      } else {
+        pauseYouTubeBgm()
+        setAmbientMusic(true)
+      }
       set((s) => ({ soundOn: true, showIntro: false, playId: s.playId + 1 }))
     } else {
-      set((s) => ({ showIntro: false, playId: s.playId + 1 }))
+      pauseYouTubeBgm()
+      setAmbientMusic(false)
+      set((s) => ({ soundOn: false, showIntro: false, playId: s.playId + 1 }))
     }
   }
 
@@ -31,6 +39,19 @@ export default function GiftIntro() {
             Choose Telugu Love BGM
           </div>
           <div style={{ display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap' }}>
+            <button
+              onClick={() => setMusicTrack('youtube')}
+              className="hg-pill"
+              style={{
+                minHeight: 30,
+                padding: '0 11px',
+                fontSize: 11.5,
+                borderColor: musicTrack === 'youtube' ? '#ff9ec0' : undefined,
+                background: musicTrack === 'youtube' ? 'rgba(255, 95, 150, 0.25)' : undefined,
+              }}
+            >
+              ♫ {YT_BGM_TITLE}
+            </button>
             {MUSIC_TRACKS.map((t) => (
               <button
                 key={t.id}

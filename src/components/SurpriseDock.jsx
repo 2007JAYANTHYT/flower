@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { EXPERIENCES, useGiftStore } from '../store/giftStore'
 import { ensureAudio, MUSIC_TRACKS, setAmbientMusic } from '../audio/soundscape'
+import { pauseYouTubeBgm, playYouTubeBgm, YT_BGM_TITLE } from './YouTubeBgmPlayer'
 
 export default function SurpriseDock() {
   const {
@@ -30,24 +31,37 @@ export default function SurpriseDock() {
   const toggleSound = () => {
     const next = !soundOn
     ensureAudio()
-    setMusicTrack(musicTrack)
-    setAmbientMusic(next)
+    if (!next) {
+      pauseYouTubeBgm()
+      setAmbientMusic(false)
+    } else if (musicTrack === 'youtube') {
+      setAmbientMusic(false)
+      playYouTubeBgm()
+    } else {
+      pauseYouTubeBgm()
+      setAmbientMusic(true)
+    }
     set({ soundOn: next })
   }
 
   const pickTrack = (id) => {
     ensureAudio()
-    setMusicTrack(id)
-    if (!soundOn) {
+    if (id === 'youtube') {
+      setAmbientMusic(false)
+      playYouTubeBgm()
+    } else {
+      pauseYouTubeBgm()
+      setMusicTrack(id)
       setAmbientMusic(true)
-      set({ soundOn: true })
     }
+    set({ musicTrack: id, soundOn: true })
   }
 
   const cycleTrack = () => {
-    const idx = MUSIC_TRACKS.findIndex((t) => t.id === musicTrack)
-    const next = MUSIC_TRACKS[(idx + 1) % MUSIC_TRACKS.length]
-    pickTrack(next.id)
+    const allIds = ['youtube', ...MUSIC_TRACKS.map((t) => t.id)]
+    const idx = allIds.indexOf(musicTrack)
+    const nextId = allIds[(idx + 1) % allIds.length]
+    pickTrack(nextId)
   }
 
   const toggleFullscreen = () => {
@@ -106,6 +120,17 @@ export default function SurpriseDock() {
             <div style={{ marginBottom: 14, paddingBottom: 12, borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
               <div className="drawer-section-label">Telugu Love BGM</div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button
+                  onClick={() => pickTrack('youtube')}
+                  className="hg-pill"
+                  style={{
+                    minHeight: 32,
+                    borderColor: musicTrack === 'youtube' && soundOn ? '#ff9ec0' : undefined,
+                    background: musicTrack === 'youtube' && soundOn ? 'rgba(255, 95, 150, 0.28)' : undefined,
+                  }}
+                >
+                  ♫ {YT_BGM_TITLE}
+                </button>
                 {MUSIC_TRACKS.map((t) => {
                   const selected = musicTrack === t.id && soundOn
                   return (
