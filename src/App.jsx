@@ -144,12 +144,7 @@ export default function App() {
       <SceneErrorBoundary resetKey={`${activeId}-${playId}`} onReload={replay} onNext={nextExperience}>
         {renderActive()}
       </SceneErrorBoundary>
-      <YouTubeBgmPlayer
-        soundOn={soundOn}
-        showIntro={showIntro}
-        uiHidden={uiHidden}
-        onStop={() => set({ soundOn: false })}
-      />
+      <YouTubeBgmPlayer soundOn={soundOn} />
       {!showIntro && <SurpriseDock />}
       {showIntro && <GiftIntro />}
     </div>

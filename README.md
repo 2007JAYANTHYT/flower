@@ -1,6 +1,6 @@
 # Flower Love U — 15 Interactive Coded Surprises (Android Web & Desktop)
 
-A mobile-ready & desktop WebGL / React Three Fiber / GLSL generative art gift featuring **all 5 interactive reels** from [`Argupta99/creative-code-reels`](https://github.com/Argupta99/creative-code-reels), **7 interactive surprises**, **3 proposal reveals**, a 3-track procedural music engine with concert-hall reverb, and shareable gift links.
+A mobile-ready & desktop WebGL / React Three Fiber / GLSL generative art gift featuring **all 5 interactive reels** from [`Argupta99/creative-code-reels`](https://github.com/Argupta99/creative-code-reels), **7 interactive surprises**, **3 proposal reveals**, and background looping *Premikula Roju* BGM paired with interactive Web Audio chimes.
 
 ## Included Worlds (01–15)
 
